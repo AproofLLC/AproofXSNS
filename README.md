@@ -27,21 +27,21 @@ Instead of relying on logs, AProof evaluates each event across a structured inte
 
 AProof is a deterministic proof engine for system events with verifiable integrity, provenance, and on-chain anchoring.
 
-The active monorepo—backend, frontend, shared scripts, and product docs—lives under **[`aproofDEV/`](./aproofDEV)**. Treat `aproofDEV/` as the working project root.
+The active monorepo—backend, frontend, shared scripts, and product docs—lives under **`aproofDEV/`**. Treat `aproofDEV/` as the working project root.
 
 ---
 
 ## Project Structure
 
-- **[`aproofDEV/APROOF`](./aproofDEV/APROOF)** → backend proof engine  
-- **[`aproofDEV/frontend`](./aproofDEV/frontend)** → frontend dashboard  
+- `aproofDEV/APROOF` → backend proof engine  
+- `aproofDEV/frontend` → frontend dashboard  
 
 | Path | Role |
 |------|------|
-| [`aproofDEV/APROOF`](./aproofDEV/APROOF) | Backend: Fastify API, proof pipeline |
-| [`aproofDEV/frontend`](./aproofDEV/frontend) | Frontend: Vite + React dashboard |
-| [`aproofDEV/docs`](./aproofDEV/docs) | Documentation |
-| [`aproofDEV/scripts`](./aproofDEV/scripts) | Tooling |
+| `aproofDEV/APROOF` | Backend: Fastify API, proof pipeline |
+| `aproofDEV/frontend` | Frontend: Vite + React dashboard |
+| `aproofDEV/docs` | Documentation |
+| `aproofDEV/scripts` | Tooling |
 
 ---
 
@@ -92,9 +92,9 @@ Private working repository for AProof development and submission review.
 
 ---
 
-# 🚀 Then run:
+# 🚀 Then run
 
 ```bash
 git add README.md
-git commit -m "final clean README fix"
+git commit -m "final clean README formatting"
 git push
