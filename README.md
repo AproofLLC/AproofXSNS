@@ -1,82 +1,100 @@
 # AProof
 
-**AProof** is a deterministic proof engine for system events with verifiable integrity, provenance, and on-chain anchoring.
+## What AProof Does
 
-The active monorepo—backend, frontend, shared scripts, and product docs—lives under **[`aproofDEV/`](./aproofDEV)**. Clone or open this repository, then treat **`aproofDEV/`** as the working project root for installs and NPM scripts.
+AProof turns system and AI events into deterministic, verifiable proof records.
+
+Instead of relying on logs, AProof evaluates each event across a structured integrity framework and produces:
+
+- proof-backed validation of system behavior  
+- exact failure reasoning when integrity breaks  
+- traceable lineage across system actions  
+- optional on-chain anchoring for immutable verification  
+
+---
+
+## Demo Flow
+
+1. Event is ingested  
+2. AProof evaluates integrity across defined angles  
+3. A deterministic proof is generated  
+4. Failures are surfaced with exact reasoning  
+5. Proofs can be anchored on Solana Devnet  
+
+---
+
+## Overview
+
+AProof is a deterministic proof engine for system events with verifiable integrity, provenance, and on-chain anchoring.
+
+The active monorepo—backend, frontend, shared scripts, and product docs—lives under **[`aproofDEV/`](./aproofDEV)**. Treat `aproofDEV/` as the working project root.
+
+---
 
 ## Project Structure
 
-- **`aproofDEV/APROOF`** → backend proof engine ([open folder](./aproofDEV/APROOF))
-- **`aproofDEV/frontend`** → frontend dashboard ([open folder](./aproofDEV/frontend))
-
-Supporting layout:
+- **[`aproofDEV/APROOF`](./aproofDEV/APROOF)** → backend proof engine  
+- **[`aproofDEV/frontend`](./aproofDEV/frontend)** → frontend dashboard  
 
 | Path | Role |
 |------|------|
-| [**`aproofDEV/APROOF`**](./aproofDEV/APROOF) | Backend: Fastify API, proof pipeline, ingest, PGlite/Postgres, tests |
-| [**`aproofDEV/frontend`**](./aproofDEV/frontend) | Frontend: Vite + React dashboard (proofs, sandbox, session auth) |
-| [`aproofDEV/docs`](./aproofDEV/docs) | Workspace docs and archived reports |
-| [`aproofDEV/scripts`](./aproofDEV/scripts) | Shared tooling (`dev:stack`, `verify`, PowerShell harnesses, etc.) |
+| [`aproofDEV/APROOF`](./aproofDEV/APROOF) | Backend: Fastify API, proof pipeline |
+| [`aproofDEV/frontend`](./aproofDEV/frontend) | Frontend: Vite + React dashboard |
+| [`aproofDEV/docs`](./aproofDEV/docs) | Documentation |
+| [`aproofDEV/scripts`](./aproofDEV/scripts) | Tooling |
 
-Backend-focused docs also live under [`aproofDEV/APROOF/docs`](./aproofDEV/APROOF/docs).
+---
 
-## Quick start
+## Quick Start
 
-**Prerequisites:** Node.js **20+** (see [`aproofDEV/package.json`](./aproofDEV/package.json)).
+**Prerequisites:** Node.js 20+
 
 ### Backend (API)
-
-Default listen port: **`3000`**.
 
 ```bash
 cd aproofDEV/APROOF
 npm install
 npm run dev
-```
-
-Local DB defaults to **PGlite** (file-backed under `aproofDEV/APROOF/data/`). Copy [`aproofDEV/APROOF/.env.example`](./aproofDEV/APROOF/.env.example) to `aproofDEV/APROOF/.env` for overrides (never commit secrets).
-
-### Frontend (dashboard)
-
-Dev server (**Vite**): **`5173`** (strict; use only this origin in the browser so the proxy works).
-
-```bash
+Runs on port 3000
+Uses PGlite locally (aproofDEV/APROOF/data/)
+Frontend (Dashboard)
 cd aproofDEV/frontend
 npm install
 npm run dev
-```
-
-Open **`http://127.0.0.1:5173`** (e.g. **`/app/proofs`**). Do not load the SPA from the raw API URL—use the Vite dev server so API calls proxy correctly.
-
-### Full interactive stack (API + Vite + Devnet preflight)
-
-From **`aproofDEV/`** after `npm install`:
-
-```bash
+Runs on http://127.0.0.1:5173
+Use /app/proofs
+Full Stack
 cd aproofDEV
 npm install
-npm run stop:stack   # optional: free ports
+npm run stop:stack
 npm run dev:stack
-```
-
-This starts the API (typically **`:3000`**) and the UI on **`:5173`**. After startup, run `npm run dev:check` from `aproofDEV/` for health and proxy checks. See **`aproofDEV/README.md`** for the detailed manual workflow (`dev:stack`, Devnet profile, troubleshooting).
-
-### Verification & CI
-
-One-shot verification from **`aproofDEV/`**:
-
-```bash
+npm run dev:check
+Verification
 cd aproofDEV
 npm install
 npm run verify
-```
+Documentation
+aproofDEV/README.md
+aproofDEV/docs/README.md
+aproofDEV/docs/DEPLOYMENT.md
+Why It Matters
 
-Workflow file: **[`.github/workflows/ci.yml`](./aproofDEV/.github/workflows/ci.yml)** (triggered from paths under **`aproofDEV/`** as configured).
+AProof provides:
 
-## More documentation
+auditability for AI systems
+provable integrity for decisions
+traceability across workflows
+tamper-resistant verification
+Status
 
-For sandbox behavior, Solana Devnet anchoring, release bundles, deployment, and deep-dive guides, read the workspace README:
+Private working repository for AProof development and submission review.
 
-- **[`aproofDEV/README.md`](./aproofDEV/README.md)** — full developer guide (paths inside that document are relative to `aproofDEV/`)
-- [`aproofDEV/docs/README.md`](./aproofDEV/docs/README.md)
-- [`aproofDEV/docs/DEPLOYMENT.md`](./aproofDEV/docs/DEPLOYMENT.md)
+
+---
+
+# 🚀 Then run:
+
+```bash
+git add README.md
+git commit -m "final clean README fix"
+git push
