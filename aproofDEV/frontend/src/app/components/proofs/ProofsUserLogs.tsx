@@ -224,10 +224,10 @@ export function ProofsUserLogs({ subjectId }: { subjectId: string }) {
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-medium mb-1">User Logs</h1>
+        <h1 className="text-2xl font-medium mb-1">User logs</h1>
         <p className="text-sm text-muted-foreground">Activity that occurred inside this subject.</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Separate from proof-generating events (see Events). Ingested activity only; not proof outputs.
+          Separate from proof-generating behavior (see Behavior). Ingested activity only; not proof outputs.
         </p>
       </div>
 

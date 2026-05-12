@@ -383,7 +383,7 @@ function APITerms() {
 
       <h2>4. Prohibited Use</h2>
       <ul>
-        <li>Fake event injection</li>
+        <li>Synthetic or deceptive event injection intended to mislead</li>
         <li>Proof tampering attempts</li>
       </ul>
 

@@ -25,7 +25,7 @@ function outcomeClause(cls: DemoOutcomeClass, rail: string): string {
   if (cls === "unverifiable") {
     return "latest proof unverifiable — no decisive pass/fail from the engine.";
   }
-  return "latest proof pending — open Proofs for the engine read.";
+  return "latest proof pending — open Proof History for the engine read.";
 }
 
 /**

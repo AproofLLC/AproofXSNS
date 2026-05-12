@@ -150,7 +150,7 @@ npm install -g pnpm
 
 ### Issue: Port already in use
 **Solution:**
-The default port is usually 5173. If it's in use, Vite will automatically try the next available port.
+This repo’s Vite dev server defaults to **5190** with **`strictPort: true`** (see `vite.config.ts`) so it does not silently hop to **5181**—free **5190** or set **`FRONTEND_PORT`** / **`VITE_DEV_PORT`** to another port. **5173–5178** are left for other Vite apps; this stack uses **5190** + API **3120** by default.
 
 ### Issue: Dependencies installation fails
 **Solution:**

@@ -1,5 +1,10 @@
 # Documentation
 
+## Hackathon / SNS Identity
+
+- **[HACKATHON_SUBMISSION.md](./HACKATHON_SUBMISSION.md)** — evaluator-facing narrative (real vs demo-bound).
+- **[DEVNET_ANCHORING.md](./DEVNET_ANCHORING.md)** — Solana Devnet memo anchoring and troubleshooting.
+
 ## Sandbox
 
 The sandbox is a **real** testnet workspace: sign-up, session cookie, and the same API surface as production. Optional **demo scenarios** run through normal subject creation and event ingest so proofs, failures, and lineages match production behavior—only the environment mode and data scope differ.

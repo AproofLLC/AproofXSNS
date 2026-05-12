@@ -232,6 +232,13 @@ export const subjects = pgTable(
       .references(() => environments.id),
     railType: railTypeEnum("rail_type").notNull(),
     externalKey: text("external_key"),
+    /**
+     * SNS / .sol identity track: wallet binding, display fields, resolver hints.
+     * Trust score and status are derived from proof history at read time.
+     */
+    identityMetadata: jsonb("identity_metadata")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

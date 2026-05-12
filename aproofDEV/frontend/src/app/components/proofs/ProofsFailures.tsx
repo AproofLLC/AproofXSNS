@@ -32,11 +32,14 @@ export function ProofsFailures({
   shellResetEpoch = 0,
   demoMode = false,
   demoRail = "system",
+  focusFailureId = null,
 }: {
   subjectId: string;
   shellResetEpoch?: number;
   demoMode?: boolean;
   demoRail?: string;
+  /** When set (e.g. from Identity panel), select this failure row once it appears in the list. */
+  focusFailureId?: string | null;
 }) {
   const listQ = useFailures(subjectId);
   const items = listQ.data?.items ?? [];
@@ -52,17 +55,18 @@ export function ProofsFailures({
       return;
     }
     setSelectedId((prev) => {
+      if (focusFailureId && items.some((f) => f.failure_id === focusFailureId)) return focusFailureId;
       if (prev && items.some((f) => f.failure_id === prev)) return prev;
       return items[0]!.failure_id;
     });
-  }, [items]);
+  }, [items, focusFailureId]);
 
   const detailQ = useFailure(selectedId ?? undefined);
   const d = detailQ.data;
 
-  if (listQ.isLoading) return <LoadingState message="Loading failures…" />;
+  if (listQ.isLoading) return <LoadingState message="Loading failure intelligence…" />;
   if (listQ.error) {
-    return <QuerySectionError error={listQ.error as Error} title="Failures unavailable" />;
+    return <QuerySectionError error={listQ.error as Error} title="Failure intelligence unavailable" />;
   }
   if (items.length === 0) {
     return (
@@ -76,9 +80,15 @@ export function ProofsFailures({
     <div className="grid lg:grid-cols-2 gap-6 min-h-[calc(100vh-12rem)]">
       <div className="space-y-4 overflow-hidden flex flex-col">
         <div>
-          <h2 className="text-sm font-medium">Failures — what broke</h2>
-          <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-            Angle, pipeline step, and reason first; open a row for full context and remediation hints.
+          <h2 className="text-sm font-medium">Failure intelligence — deterministic analysis</h2>
+          <p className="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
+            Only non-conformant proof outcomes appear here. Clean or fully conformant evaluations never populate this
+            list.
+          </p>
+          <p className="text-[11px] text-muted-foreground/90 mt-2 max-w-xl leading-relaxed">
+            Angle, stage, reason code, expected vs observed, remediation, severity, and linked proof/event—open a row
+            for full context. Clean or conformant proofs never appear here. Failures also remain in Traceability for
+            lineage continuity.
           </p>
           {demoMode ? (
             <p className="text-[11px] text-muted-foreground/90 mt-2 max-w-xl leading-relaxed">

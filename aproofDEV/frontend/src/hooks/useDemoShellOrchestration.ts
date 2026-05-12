@@ -5,7 +5,7 @@ import { apiFetch } from "../api/client";
 import type { SubjectOverview } from "../api/types";
 import { DEMO_SCENARIO_TEMPLATE } from "../constants/demo-curated";
 import type { DemoScenarioActionKind } from "../constants/demo-scenario";
-import { refetchSubjectScopedQueries } from "../util/refetch-subject-scoped-queries";
+import { refreshAllLifecycleViews } from "../util/refresh-lifecycle-queries";
 import { resolveSubjectIdAfterSandboxMutation } from "../util/sandbox-reset-subject-resolver";
 import {
   useSandboxReset,
@@ -86,20 +86,21 @@ export function useDemoShellOrchestration(params: OrchestrationParams) {
         if (resolved !== subjectId) {
           onSubjectChange(resolved);
         }
+        setOrchestrationHint("Syncing all lifecycle views…");
+        await refreshAllLifecycleViews(qc, resolved);
         setOrchestrationHint(
           kind === "clean_proof"
-            ? "Refreshing proofs…"
+            ? "Refreshing proof history…"
             : kind === "failure"
-              ? "Updating failure view…"
+              ? "Updating failure intelligence…"
               : "Refreshing traceability…",
         );
-        await refetchSubjectScopedQueries(qc, resolved);
         const tab =
           kind === "clean_proof" ? "proofs" : kind === "failure" ? "failures" : "traceability";
         setActiveTab(tab);
         bumpDetailPane();
         await recordResolvedOutcome(resolved, kind);
-        toast.success("Sandbox updated.");
+        toast.success("Demo workspace updated.");
       } catch (e) {
         toast.error(userFacingDemoError(e));
       } finally {
@@ -127,8 +128,9 @@ export function useDemoShellOrchestration(params: OrchestrationParams) {
       if (resolved !== subjectId) {
         onSubjectChange(resolved);
       }
+      setOrchestrationHint("Syncing all lifecycle views…");
+      await refreshAllLifecycleViews(qc, resolved);
       setOrchestrationHint("Refreshing demo workspace…");
-      await refetchSubjectScopedQueries(qc, resolved);
       setActiveTab("overview");
       bumpDetailPane();
       await recordResolvedOutcome(resolved, "full_reset");

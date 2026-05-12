@@ -84,6 +84,88 @@ export type SubjectOverview = {
     proof_built: boolean;
     anchorable: boolean;
   };
+  identity_panel?: {
+    headline: string;
+    subhead_behavioral: string;
+    tagline_reputation: string;
+    tagline_demo: string | null;
+    sol_domain: string | null;
+    wallet_short: string;
+    identity_type_display: string;
+    trust_score: number;
+    status: string;
+    last_proof_status: string | null;
+    last_anchor_signature: string | null;
+    last_anchor_explorer_url: string | null;
+    lineage_id: string;
+    lineage_version_min: number | null;
+    lineage_version_max: number | null;
+    lineage_distinct_count: number;
+    recent_identity_events: Array<{
+      event_id: string;
+      occurred_at: string;
+      score_before: number;
+      score_after: number;
+      delta: number;
+      summary: string;
+      event_type: string;
+      event_version: number;
+      primary_failed_angle: string | null;
+    }>;
+    latest_integrity_delta: number;
+    identity_failure_intel: {
+      failure_id: string;
+      angle: string;
+      reason_code: string;
+      step: string;
+      created_at: string;
+    } | null;
+  } | null;
+};
+
+export type SubjectIdentityDetail = {
+  subject_id: string;
+  subject_type: string;
+  identity_type: string;
+  identity_enabled: boolean;
+  wallet_address: string;
+  sns_domain: string | null;
+  sns_resolution_status: string;
+  identity_display_name: string;
+  identity_trust_score: number;
+  identity_status: string;
+  proof_count: number;
+  conformant_count: number;
+  failure_count: number;
+  anchored_count: number;
+  last_proof_id: string | null;
+  last_anchor_signature: string | null;
+  last_anchor_explorer_url: string | null;
+  lineage_id: string;
+  lineage_version_min: number | null;
+  lineage_version_max: number | null;
+  recent_identity_events: Array<{
+    event_id: string;
+    occurred_at: string;
+    score_before: number;
+    score_after: number;
+    delta: number;
+    summary: string;
+    event_type: string;
+    event_version: number;
+    primary_failed_angle: string | null;
+  }>;
+  identity_failure_intel: {
+    failure_id: string;
+    angle: string;
+    reason_code: string;
+    step: string;
+    created_at: string;
+  } | null;
+};
+
+export type IdentityOverviewResponse = {
+  items: SubjectIdentityDetail[];
 };
 
 export type ProofListSummary = {

@@ -10,7 +10,6 @@ import { cleanSystemControlPayload } from "../demo/demo-clean-payloads.js";
 import { mvpAnchorBatchHashes, proofDigest } from "../protocol/anchor-batch-hash.js";
 import {
   formatSandboxAnchorPayload,
-  SANDBOX_ANCHOR_BATCH_MAX_UNITS,
   SOLANA_SANDBOX_ROUTE,
 } from "./sandbox-anchor-constants.js";
 import { runSandboxAnchorCoordinatorForSubject } from "./sandbox-anchor-coordinator.js";
@@ -47,8 +46,7 @@ describe("sandbox anchor route", () => {
         organizationId: orgId,
         environmentId: envId,
       });
-      const unitsPerEvent = r.proof_units.length;
-      const expectedBatches = Math.ceil(unitsPerEvent / SANDBOX_ANCHOR_BATCH_MAX_UNITS);
+      const expectedBatches = 1;
       expect(batchesCreated).toBe(expectedBatches);
 
       const [bcount] = await db.select({ c: count() }).from(anchorBatches);
@@ -69,14 +67,22 @@ describe("sandbox anchor route", () => {
         simulatedSignatureFromBatchHash(b0!.batchHash),
       );
 
-      const firstTwo = await db
-        .select({ proofId: proofUnits.proofId, angle: proofUnits.angle, status: proofUnits.status, deltaCode: proofUnits.deltaCode })
+      const anchoredUnits = await db
+        .select({
+          proofId: proofUnits.proofId,
+          angle: proofUnits.angle,
+          status: proofUnits.status,
+          deltaCode: proofUnits.deltaCode,
+          anchorBatchId: proofUnits.anchorBatchId,
+        })
         .from(proofUnits)
         .where(eq(proofUnits.subjectId, subjectId))
-        .orderBy(asc(proofUnits.createdAt), asc(proofUnits.proofId))
-        .limit(2);
+        .orderBy(asc(proofUnits.createdAt), asc(proofUnits.proofId));
+      expect(anchoredUnits.length).toBe(r.proof_units.length);
+      expect(new Set(anchoredUnits.map((u) => u.anchorBatchId)).size).toBe(1);
+      expect(anchoredUnits.every((u) => u.anchorBatchId === b0!.id)).toBe(true);
       const h2 = mvpAnchorBatchHashes(
-        firstTwo.map((u) =>
+        anchoredUnits.map((u) =>
           proofDigest({
             proof_id: u.proofId,
             angle: u.angle,
@@ -105,11 +111,13 @@ describe("sandbox anchor route", () => {
       SOLANA_KEYPAIR_PATH: process.env.SOLANA_KEYPAIR_PATH,
       SOLANA_RPC_URL: process.env.SOLANA_RPC_URL,
       SOLANA_CLUSTER: process.env.SOLANA_CLUSTER,
+      SOLANA_AUTOCREATE_DEVNET_WALLET: process.env.SOLANA_AUTOCREATE_DEVNET_WALLET,
     };
     process.env.ANCHOR_MODE = "solana-devnet";
     process.env.SOLANA_RPC_URL = "https://api.devnet.solana.com";
     process.env.SOLANA_CLUSTER = "devnet";
     process.env.SOLANA_KEYPAIR_PATH = "Z:/non-existent/anchor-devnet.json";
+    process.env.SOLANA_AUTOCREATE_DEVNET_WALLET = "false";
     const { client, db } = await openPgliteMemory();
     try {
       const su = await signUp(db, {
@@ -147,6 +155,7 @@ describe("sandbox anchor route", () => {
       process.env.SOLANA_KEYPAIR_PATH = prev.SOLANA_KEYPAIR_PATH;
       process.env.SOLANA_RPC_URL = prev.SOLANA_RPC_URL;
       process.env.SOLANA_CLUSTER = prev.SOLANA_CLUSTER;
+      process.env.SOLANA_AUTOCREATE_DEVNET_WALLET = prev.SOLANA_AUTOCREATE_DEVNET_WALLET;
       await client.close();
     }
   }, 30_000);

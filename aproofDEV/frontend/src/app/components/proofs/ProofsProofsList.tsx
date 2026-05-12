@@ -153,14 +153,14 @@ export function ProofsProofsList({
 
   if (listQ.error) {
     return (
-      <QuerySectionError error={listQ.error as Error} title="Proofs list unavailable" className="max-w-xl" />
+      <QuerySectionError error={listQ.error as Error} title="Proof History unavailable" className="max-w-xl" />
     );
   }
 
   if (items.length === 0) {
     return (
       <div className="p-6 rounded-xl border border-border bg-card text-sm text-muted-foreground leading-relaxed">
-        No proofs yet. Ingest an event to generate a proof, or run a demo scenario from Demo controls.
+        No proof history yet. Ingest behavior to generate proofs, or run a demo scenario from Demo controls.
       </div>
     );
   }
@@ -170,9 +170,15 @@ export function ProofsProofsList({
       <div className="space-y-4 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-medium">Proofs — verification outcomes</h2>
-            <p className="text-xs text-muted-foreground mt-1 max-w-md">
-              Status, anchoring, flags, and lineage—this is the product truth center for each event.
+            <h2 className="text-sm font-medium">Proof History — verification outcomes</h2>
+            <p className="text-xs text-muted-foreground mt-1 max-w-md leading-relaxed">
+              Proof History shows deterministic proof outcomes generated from behavioral events.
+            </p>
+            <p className="text-[11px] text-muted-foreground/90 mt-2 max-w-xl leading-relaxed">
+              Proof digest, status, evaluated angles, timestamps, anchor metadata, and explorer links appear in rows
+              and detail—not raw ingestion, detailed remediation, or full lineage continuity (use Behavior, Failure
+              Intelligence, and Traceability for those roles). Anchor metadata matches Traceability and Identity
+              summaries for the same proof id.
             </p>
             {demoMode ? (
               <p className="text-[11px] text-muted-foreground/90 mt-2 max-w-xl leading-relaxed">
@@ -298,7 +304,7 @@ export function ProofsProofsList({
       <div className="space-y-4 min-w-0">
         {!selectedProofId ? (
           <div className="flex min-h-[12rem] items-center justify-center p-6 rounded-xl border border-border bg-card text-muted-foreground text-sm text-center">
-            Select a proof to inspect verification status, anchors, and angle results.
+            Select a proof row to inspect verification status, anchors, and angle results.
           </div>
         ) : detailQ.isLoading ? (
           <TableLoadingState />

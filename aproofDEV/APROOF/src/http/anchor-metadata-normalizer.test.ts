@@ -61,6 +61,18 @@ describe("normalizeAnchorMetadata", () => {
     expect(out.status).toBe("mocked");
   });
 
+  it("keeps devnet wallet and explorer visible before a tx lands", () => {
+    const out = normalizeAnchorMetadata({
+      anchor_mode: "solana-devnet",
+      batch_id: "b1",
+      tx_signature: null,
+      wallet_public_key: "wallet1",
+      explorer_url: "https://explorer.solana.com/tx/pending?cluster=devnet",
+    });
+    expect(out.wallet_public_key).toBe("wallet1");
+    expect(out.explorer_url).toBe("https://explorer.solana.com/tx/pending?cluster=devnet");
+  });
+
   it("sandbox/mock never impersonates solana-devnet", () => {
     const out = normalizeAnchorMetadata({
       batch_id: "b1",

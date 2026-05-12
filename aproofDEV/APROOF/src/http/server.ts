@@ -42,6 +42,7 @@ import { verifyStoredProofById } from "./proof-verification-service.js";
 import { subjects } from "../db/schema/index.js";
 import {
   signUp,
+  type SignUpResult,
   signIn,
   signOut,
   resolveSession,
@@ -115,6 +116,12 @@ import {
   updateEnvironmentMode,
 } from "./settings-service.js";
 import { RAIL_TYPES, type RailType } from "../protocol/angle-applicability.js";
+import { bindSubjectIdentityBodySchema, isValidSolanaAddress } from "./identity-bind-schema.js";
+import {
+  bindSubjectIdentity,
+  getSubjectIdentity,
+  listSubjectIdentitiesOverview,
+} from "../integrations/snsIdentity.js";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers (eliminates route duplication)                       */
@@ -232,6 +239,53 @@ function handleProofBuildError(
     .send(apiErrorEnvelope("INTERNAL_ERROR", "An unexpected error occurred while building the proof."));
 }
 
+function sanitizeSandboxOrganizationName(raw: unknown): string {
+  const s = String(raw ?? "Sandbox Org")
+    .trim()
+    .replace(/\s+/g, " ");
+  const max = 240;
+  const t = s.length > max ? s.slice(0, max) : s;
+  return t.length > 0 ? t : "Sandbox Org";
+}
+
+/**
+ * Rare same-millisecond UUID collisions or DB unique races can yield CONFLICT; retry with fresh credentials.
+ * Other signUp failures or thrown DB errors surface as null (caller logs and returns 500).
+ */
+async function signUpSandboxSessionWithRetry(
+  db: Db,
+  organization_name: string,
+  log: { warn: (o: Record<string, unknown>, msg?: string) => void },
+): Promise<Extract<SignUpResult, { ok: true }> | null> {
+  const maxAttempts = 8;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const email = `sandbox-${randomUUID()}@aproof.test`;
+    const password = `sandbox_pw_${randomUUID()}`;
+    try {
+      const signUpResult = await signUp(db, {
+        email,
+        password,
+        organization_name,
+      });
+      if (signUpResult.ok) return signUpResult;
+      if (signUpResult.code === "CONFLICT") {
+        log.warn({ sandbox: true, attempt, code: signUpResult.code }, "sandbox sign-up conflict; retrying");
+        continue;
+      }
+      log.warn(
+        { sandbox: true, code: signUpResult.code, message: signUpResult.message },
+        "sandbox sign-up failed",
+      );
+      return null;
+    } catch (err) {
+      log.warn({ err, sandbox: true, attempt }, "sandbox sign-up threw");
+      return null;
+    }
+  }
+  log.warn({ sandbox: true, attempts: maxAttempts }, "sandbox sign-up exhausted retries after CONFLICT");
+  return null;
+}
+
 function requireDevnetForSandboxDemo(
   reply: { status: (code: number) => { send: (body: unknown) => unknown } },
 ): boolean {
@@ -332,7 +386,7 @@ export function buildServer(db: Db) {
       }
     }
     if (!cookieMutationCsrfAllowed(request)) {
-      // Sign-out must work when the SPA origin and API origin differ (e.g. localhost:5173 → 127.0.0.1:3000),
+      // Sign-out must work when the SPA origin and API origin differ (e.g. localhost:5190 → 127.0.0.1:3120),
       // which browsers label as cross-site. Logout CSRF is low risk compared to leaving users stuck signed in.
       if (path !== "/auth/sign-out") {
         sendCookieCsrfBlocked(reply);
@@ -346,7 +400,7 @@ export function buildServer(db: Db) {
     reply.status(200).send({
       ok: true,
       service: "aproof",
-      hint: "This URL is the API. Run the frontend (e.g. npm run dev in frontend/) on port 5173, or vite preview on 4173 with the API on 3000.",
+      hint: "This URL is the API. Run the frontend (e.g. npm run dev in frontend/) on port 5190 (or FRONTEND_PORT), or vite preview on 4173 with the API on 3120 (or PORT/APROOF_PORT).",
       health: "/health",
     }),
   );
@@ -885,6 +939,66 @@ export function buildServer(db: Db) {
       subject_id: id,
       organization_id: session.organizationId,
       environment_id: session.environmentId,
+    });
+    return reply.status(200).send(result);
+  });
+
+  app.get("/subjects/:id/identity", async (request, reply) => {
+    const session = await authenticateSession(db, request, reply);
+    if (!session) return;
+    const id = (request.params as { id: string }).id;
+    if (!validateUuidParam(id, "id", reply)) return;
+    if (!(await assertSubjectInScope(id, session, reply))) return;
+    const result = await getSubjectIdentity(db, {
+      subjectId: id,
+      organizationId: session.organizationId,
+      environmentId: session.environmentId,
+    });
+    if (!result) return reply.status(404).send(apiErrorEnvelope("NOT_FOUND", "Subject not found."));
+    return reply.status(200).send(result);
+  });
+
+  app.post("/subjects/:id/identity/bind", async (request, reply) => {
+    const session = await authenticateSession(db, request, reply);
+    if (!session) return;
+    const id = (request.params as { id: string }).id;
+    if (!validateUuidParam(id, "id", reply)) return;
+    if (!(await assertSubjectInScope(id, session, reply))) return;
+    const parsed = bindSubjectIdentityBodySchema.safeParse(request.body ?? {});
+    if (!parsed.success) {
+      return reply.status(400).send(
+        apiErrorEnvelope("INVALID_BODY", "Request body validation failed.", {
+          validation: parsed.error.flatten(),
+        }),
+      );
+    }
+    if (!isValidSolanaAddress(parsed.data.wallet_address)) {
+      return reply
+        .status(400)
+        .send(apiErrorEnvelope("INVALID_BODY", "wallet_address is not a valid Solana address."));
+    }
+    const updated = await bindSubjectIdentity(db, {
+      subjectId: id,
+      organizationId: session.organizationId,
+      environmentId: session.environmentId,
+      wallet_address: parsed.data.wallet_address,
+      sns_domain: parsed.data.sns_domain,
+    });
+    if (!updated) return reply.status(404).send(apiErrorEnvelope("NOT_FOUND", "Subject not found."));
+    const result = await getSubjectIdentity(db, {
+      subjectId: id,
+      organizationId: session.organizationId,
+      environmentId: session.environmentId,
+    });
+    return reply.status(200).send(result);
+  });
+
+  app.get("/identity/overview", async (request, reply) => {
+    const session = await authenticateSession(db, request, reply);
+    if (!session) return;
+    const result = await listSubjectIdentitiesOverview(db, {
+      organizationId: session.organizationId,
+      environmentId: session.environmentId,
     });
     return reply.status(200).send(result);
   });
@@ -1480,17 +1594,9 @@ export function buildServer(db: Db) {
             }),
           );
       }
-      /** UUID-based identities avoid same-millisecond collisions (parallel clicks → duplicate email → CONFLICT). */
-      const email = `sandbox-${randomUUID()}@aproof.test`;
-      const password = `sandbox_pw_${randomUUID()}`;
-
-      const signUpResult = await signUp(db, {
-        email,
-        password,
-        organization_name: String(body?.organization_name ?? "Sandbox Org"),
-      });
-      if (!signUpResult.ok) {
-        request.log.warn({ sandbox: true, code: signUpResult.code }, "sandbox sign-up failed");
+      const organization_name = sanitizeSandboxOrganizationName(body?.organization_name);
+      const signUpResult = await signUpSandboxSessionWithRetry(db, organization_name, request.log);
+      if (!signUpResult) {
         return reply
           .status(500)
           .send(apiErrorEnvelope("SANDBOX_INIT_FAILED", "Sandbox initialization failed."));

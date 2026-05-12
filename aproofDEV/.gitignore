@@ -24,6 +24,9 @@ secrets/
 # Local DB / cache (if created at repo root)
 *.sqlite
 *.sqlite-journal
+pglite-data/
+*keypair*.json
+solana-wallet*.json
 
 # OS
 .DS_Store

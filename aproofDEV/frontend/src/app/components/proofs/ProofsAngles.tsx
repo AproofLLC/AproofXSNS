@@ -473,7 +473,7 @@ export function ProofsAngles({
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">Baselines</h2>
+        <h2 className="text-sm font-medium tracking-tight text-foreground/90">Baselines</h2>
         <p className="text-sm text-muted-foreground mt-1">
           {readOnlyDemo
             ? "Seven integrity angles are always provisioned. Defaults reflect how this subject type is governed; the rest stay available to turn on when you need them."

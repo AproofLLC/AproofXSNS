@@ -38,35 +38,54 @@ export function AnchoringPanel({ readout, summary, loading }: AnchoringPanelProp
   if (!readout) {
     return (
       <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
-        Anchoring details are not available from the API (upgrade the Aproof server). Lifecycle counts
-        in the status strip still reflect proof unit states.
+        Anchoring details are not available from the API (upgrade the AProof server). Lifecycle counts in the status
+        strip still reflect proof unit states.
       </div>
     );
   }
 
   const lb = readout.latest_batch;
+  const devnetBatch = lb?.anchor_mode === "solana-devnet";
+  const devnetWorkspace = readout.cluster === "devnet" || devnetBatch;
+  const devnetExplorerDisplay =
+    lb?.explorer_url?.trim() ||
+    (devnetBatch && lb?.tx_signature?.trim()
+      ? `https://explorer.solana.com/tx/${encodeURIComponent(lb.tx_signature.trim())}?cluster=devnet`
+      : "");
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-5">
       <p className="text-sm text-foreground leading-relaxed">
-        Anchoring metadata is displayed exactly as returned by the backend. When mode is{" "}
-        <span className="font-medium">solana-devnet</span>, this panel shows real Devnet transaction metadata.
+        Anchoring metadata is displayed exactly as returned by the backend. With{" "}
+        <span className="font-medium">ANCHOR_MODE=solana-devnet</span>, the primary on-chain reference is the Devnet
+        transaction signature and Explorer link — not simulated local ids.
       </p>
       <p className="text-xs text-muted-foreground leading-relaxed border-l-2 border-border pl-3">
         {readout.mvp_policy.description}
       </p>
-      <div className="text-sm font-medium">Current mode: {readout.latest_batch?.anchor_mode ?? "unknown"}</div>
+      <div className="text-sm font-medium">
+        Current mode: {readout.latest_batch?.anchor_mode ?? "unknown"}
+        {!readout.latest_batch ? " (no anchor batch for this subject yet)" : ""}
+      </div>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Network family" value={readout.network_family ?? "Solana"} />
         <Field label="Route" value={readout.route ?? readout.default_chain_name} mono />
-        <Field label="Cluster" value={readout.cluster ?? "sandbox-devnet"} mono />
         <Field
-          label="Policy"
-          value="Server-managed solana-sandbox batching — not editable in Settings"
+          label="Cluster"
+          value={readout.cluster ?? (devnetWorkspace ? "devnet" : "sandbox-devnet")}
+          mono
         />
         <Field
-          label="Simulated / unit lifecycle (this subject)"
-          value={`q ${summary.queued} · batched ${summary.batched} · submitted ${summary.submitted} · sandbox-sealed (DB: confirmed) ${summary.confirmed} · failed ${summary.failed}`}
+          label="Policy"
+          value={
+            devnetWorkspace
+              ? "Server-managed Solana Devnet memo anchoring — not editable in Settings"
+              : "Server-managed local attestation batching — not editable in Settings"
+          }
+        />
+        <Field
+          label="Proof unit lifecycle (this subject)"
+          value={`queued ${summary.queued} · batched ${summary.batched} · submitted ${summary.submitted} · confirmed ${summary.confirmed} · failed ${summary.failed}`}
         />
         <Field label="Pending queue (not yet in a batch)" value={String(readout.pending_queued_count)} />
         <Field label="In batch, anchor pending (submitted / batched units)" value={String(readout.in_batch_pending_count)} />
@@ -81,17 +100,60 @@ export function AnchoringPanel({ readout, summary, loading }: AnchoringPanelProp
             <Field label="Chain family" value={lb.chain_family} mono />
             <Field label="Cluster" value={lb.cluster} mono />
             <Field label="Confirmation status" value={lb.confirmation_status ?? "—"} />
-            <Field label="Wallet public key" value={lb.wallet_public_key ?? "—"} mono />
-            <Field label="Transaction signature" value={lb.tx_signature ?? "—"} mono />
+            <Field
+              label="Wallet public key"
+              value={
+                devnetBatch
+                  ? lb.wallet_public_key ?? "— (wallet not reported — check SOLANA_KEYPAIR_PATH / server logs)"
+                  : lb.wallet_public_key ?? "—"
+              }
+              mono
+            />
+            <Field
+              label="Transaction signature"
+              value={
+                devnetBatch
+                  ? lb.tx_signature?.trim()
+                    ? lb.tx_signature
+                    : "Devnet transaction not submitted."
+                  : lb.tx_signature ?? lb.tx_ref ?? "—"
+              }
+              mono
+            />
             <Field
               label="External attestation"
-              value={lb.external_attested ? "Enabled" : "Not enabled (sandbox; no on-chain ref yet)"}
+              value={
+                devnetBatch
+                  ? lb.external_attested
+                    ? "Devnet memo transaction recorded"
+                    : "Devnet transaction not confirmed on-chain yet"
+                  : lb.external_attested
+                    ? "Enabled"
+                    : "Local route only (no chain write)"
+              }
             />
-            <Field label="Explorer URL" value={lb.explorer_url ?? "—"} />
+            <Field
+              label="Explorer URL"
+              value={
+                devnetBatch
+                  ? devnetExplorerDisplay ||
+                    "See docs/DEVNET_ANCHORING.md after a Devnet transaction is submitted."
+                  : lb.explorer_url ?? "—"
+              }
+            />
             {lb.anchored_at ? (
-              <Field label="Sandbox route sealed (local timestamp)" value={new Date(lb.anchored_at).toLocaleString()} />
+              <Field
+                label={devnetBatch ? "Anchored at (local row)" : "Sealed at (local timestamp)"}
+                value={new Date(lb.anchored_at).toLocaleString()}
+              />
             ) : null}
             {lb.created_at ? <Field label="Created" value={new Date(lb.created_at).toLocaleString()} /> : null}
+            {!devnetBatch ? (
+              <>
+                <Field label="Simulated signature (local route)" value={lb.simulated_signature || "—"} mono />
+                <Field label="Simulated slot (local route)" value={lb.simulated_slot || "—"} mono />
+              </>
+            ) : null}
             {lb.anchor_payload ? (
               <div className="sm:col-span-2 space-y-1.5">
                 <Label className="text-xs text-muted-foreground font-normal">Anchor payload (commitment string)</Label>

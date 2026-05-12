@@ -92,8 +92,8 @@ export function normalizeAnchorMetadata(
   const cluster = anchor_mode === "solana-devnet" ? (asString(i.cluster) ?? "devnet") : null;
   const explorer_url_raw = asString(i.explorer_url) ?? asString(i.anchor_explorer_url);
   const wallet_public_key_raw = asString(i.wallet_public_key) ?? asString(i.anchor_wallet_public_key);
-  const explorer_url = anchor_mode === "solana-devnet" && tx_signature ? explorer_url_raw : null;
-  const wallet_public_key = anchor_mode === "solana-devnet" && tx_signature ? wallet_public_key_raw : null;
+  const explorer_url = anchor_mode === "solana-devnet" ? explorer_url_raw : null;
+  const wallet_public_key = anchor_mode === "solana-devnet" ? wallet_public_key_raw : null;
   return {
     anchor_id,
     batch_id,

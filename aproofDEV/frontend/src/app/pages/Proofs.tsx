@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import type { Subject } from "../../api/types";
+import type { Subject, SubjectOverview } from "../../api/types";
 import { DEMO_ENTRY_TEMPLATE } from "../../constants/demo-curated";
 import { DEMO_RAIL_OPTIONS } from "../../constants/demo-rails";
 import { useDemoShellOrchestration } from "../../hooks/useDemoShellOrchestration";
@@ -32,6 +32,16 @@ import { ProofsProofs } from "../components/proofs/ProofsProofs";
 import { ProofsSettings } from "../components/proofs/ProofsSettings";
 import { ProofsTraceability } from "../components/proofs/ProofsTraceability";
 import { ProofsUserLogs } from "../components/proofs/ProofsUserLogs";
+import { ProofsIdentity } from "../components/proofs/ProofsIdentity";
+import {
+  buildLatestIdentityEventSentence,
+  formatIdentityStatusLabel,
+  formatLineageVersionChain,
+  formatTimeHm,
+  identityFailureReasonLine,
+  integrityMovementSubline,
+  type IdentityEventPayload,
+} from "../../util/identity-semantics";
 import {
   USER_CREATABLE_SUBJECT_TYPES,
   userFacingSubjectType,
@@ -222,9 +232,10 @@ function AccessGateway() {
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-6 py-24 bg-background">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-medium mb-2">Try Aproof instantly</h1>
+          <h1 className="text-2xl font-medium mb-2 tracking-tight">AProof x SNS Identity</h1>
           <p className="text-sm text-muted-foreground">
-            Explore a real governed workspace—demo sandbox or your own organization.
+            Deterministic behavioral identity and reputation on Solana—open the guided workspace or use your own
+            organization.
           </p>
         </div>
 
@@ -415,6 +426,118 @@ function AccessGateway() {
   );
 }
 
+function IdentityOverviewCard({
+  panel,
+  onOpenFailure,
+}: {
+  panel: NonNullable<SubjectOverview["identity_panel"]>;
+  onOpenFailure: (failureId: string) => void;
+}) {
+  const events = panel.recent_identity_events ?? [];
+  const lastEv =
+    events.length > 0 ? (events[events.length - 1]! as IdentityEventPayload) : undefined;
+  const lineageChain = formatLineageVersionChain(panel.lineage_version_min, panel.lineage_version_max);
+  const moveLine = integrityMovementSubline(lastEv);
+  const intel = panel.identity_failure_intel;
+
+  return (
+    <div className="w-full sm:w-auto min-w-[240px] max-w-md rounded-lg border border-border bg-muted/15 px-3 py-2.5 text-xs space-y-2 shrink-0">
+      <div>
+        <div className="font-medium text-foreground">{panel.headline}</div>
+        <div className="text-[10px] font-medium text-primary mt-0.5">{panel.subhead_behavioral}</div>
+        <p className="text-[10px] text-muted-foreground leading-snug mt-1">{panel.tagline_reputation}</p>
+      </div>
+      {panel.tagline_demo ? (
+        <p className="text-[10px] text-muted-foreground leading-snug">{panel.tagline_demo}</p>
+      ) : null}
+      <div className="text-muted-foreground">
+        .sol: <span className="text-foreground font-mono">{panel.sol_domain ?? "—"}</span>
+      </div>
+      <div className="text-muted-foreground">
+        Wallet: <span className="text-foreground font-mono">{panel.wallet_short}</span>
+      </div>
+      <div className="text-muted-foreground">
+        Identity type: <span className="text-foreground">{panel.identity_type_display}</span>
+      </div>
+      <div className="rounded border border-border/60 bg-background/40 px-2 py-1.5 space-y-1">
+        <div className="text-[10px] font-medium text-foreground">Identity lineage</div>
+        {lineageChain ? (
+          <div className="text-[10px] text-foreground font-mono">{lineageChain}</div>
+        ) : (
+          <div className="text-[10px] text-muted-foreground">Awaiting versioned behavioral events.</div>
+        )}
+        {panel.lineage_distinct_count > 1 ? (
+          <div className="text-[10px] text-muted-foreground">
+            Behavioral lineage preserved across {panel.lineage_distinct_count} distinct lineages.
+          </div>
+        ) : (
+          <div className="text-[10px] text-muted-foreground">
+            Lineage ties deterministic proofs to a stable identity thread over time.
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 items-baseline">
+        <span className="text-muted-foreground">
+          Integrity score:{" "}
+          <span className="text-foreground font-semibold tabular-nums">{panel.trust_score}</span>
+        </span>
+        {moveLine ? (
+          <span
+            className={`tabular-nums text-[10px] ${panel.latest_integrity_delta < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-500"}`}
+          >
+            {moveLine}
+          </span>
+        ) : null}
+      </div>
+      <div className="text-muted-foreground">
+        Identity status:{" "}
+        <span className="text-foreground font-medium">{formatIdentityStatusLabel(panel.status)}</span>
+      </div>
+      <div className="rounded border border-border/50 bg-muted/20 px-2 py-1.5 space-y-1">
+        <div className="text-[10px] font-medium text-foreground">Latest identity event</div>
+        <p className="text-[10px] text-muted-foreground leading-snug">
+          {lastEv ? buildLatestIdentityEventSentence(lastEv) : "No evaluated proofs yet for this identity."}
+        </p>
+      </div>
+      {intel ? (
+        <div className="rounded border border-border/50 bg-muted/20 px-2 py-1.5 space-y-1">
+          <div className="text-[10px] font-medium text-foreground">Identity failure intelligence</div>
+          <p className="text-[10px] text-muted-foreground leading-snug">
+            {identityFailureReasonLine(intel.angle, intel.reason_code)}
+          </p>
+          <div className="text-[10px] text-muted-foreground tabular-nums">{formatTimeHm(intel.created_at)}</div>
+          <Button type="button" variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => onOpenFailure(intel.failure_id)}>
+            View failure intelligence
+          </Button>
+        </div>
+      ) : null}
+      <div className="text-muted-foreground">
+        Last proof:{" "}
+        <span className="text-foreground capitalize">{panel.last_proof_status ?? "—"}</span>
+      </div>
+      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2">
+        <span>Last anchor:</span>
+        {panel.last_anchor_explorer_url && panel.last_anchor_signature ? (
+          <a
+            href={panel.last_anchor_explorer_url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-primary font-medium hover:underline"
+          >
+            View on Solana Explorer
+          </a>
+        ) : panel.last_anchor_signature ? (
+          <span className="font-mono text-foreground text-[10px] truncate max-w-[180px]">
+            {panel.last_anchor_signature}
+          </span>
+        ) : (
+          <span className="text-foreground">—</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ProductShell({
   subjectId,
   subjects,
@@ -453,29 +576,16 @@ function ProductShell({
     }
   }
 
-  const sidebarItemsProd = [
+  /** Identity-centric narrative order (tab ids unchanged; labels are user-facing only). */
+  const sidebarMainNav: Array<{ id: string; label: string; emphasis?: "secondary" }> = [
     { id: "overview", label: "Overview" },
-    { id: "proofs", label: "Proofs" },
-    { id: "events", label: "Events" },
-    { id: "traceability", label: "Lineages" },
-    { id: "failures", label: "Failures" },
-    { id: "angles", label: "Baselines" },
-    { id: "user-logs", label: "User Logs" },
-    { id: "settings", label: "Settings" },
-  ];
-
-  const sidebarItemsDemo = [
-    { id: "overview", label: "Overview" },
-    { id: "angles", label: "Baselines" },
-    { id: "proofs", label: "Proofs" },
-    { id: "events", label: "Events" },
-    { id: "failures", label: "Failures" },
+    { id: "identity", label: "Identity" },
+    { id: "proofs", label: "Proof History" },
+    { id: "events", label: "Behavior" },
     { id: "traceability", label: "Traceability" },
-    { id: "user-logs", label: "User Logs" },
-    { id: "settings", label: "Settings" },
+    { id: "failures", label: "Failure Intelligence" },
+    { id: "angles", label: "Baselines", emphasis: "secondary" },
   ];
-
-  const sidebarItems = isDemo ? sidebarItemsDemo : sidebarItemsProd;
 
   const selectedSubject = subjects.find((s) => s.subject_id === subjectId);
   const header = overviewQ.data?.subject_header;
@@ -484,6 +594,7 @@ function ProductShell({
 
   const [detailPaneNonce, setDetailPaneNonce] = useState(0);
   const bumpDetailPane = useCallback(() => setDetailPaneNonce((n) => n + 1), []);
+  const [failuresFocusId, setFailuresFocusId] = useState<string | null>(null);
   const handleSubjectIdChange = useCallback(
     (id: string) => {
       onSubjectChange(id);
@@ -495,6 +606,7 @@ function ProductShell({
   const [demoOutcomePin, setDemoOutcomePin] = useState<{ status: string | null; line: string } | null>(null);
   useEffect(() => {
     setDemoOutcomePin(null);
+    setFailuresFocusId(null);
   }, [subjectId]);
 
   const demoOrchestration = useDemoShellOrchestration({
@@ -536,7 +648,7 @@ function ProductShell({
             <Badge variant="secondary" className="font-normal shrink-0">
               Demo Mode
             </Badge>
-            <span className="text-muted-foreground">Sandbox · testnet · guided experience</span>
+            <span className="text-muted-foreground">Guided demo · local evaluation workspace</span>
           </div>
           <button
             type="button"
@@ -549,21 +661,66 @@ function ProductShell({
       ) : null}
 
       <div className="flex flex-1 min-h-0">
-        <aside className="w-64 border-r border-border bg-sidebar p-6 space-y-2 shrink-0">
-          {sidebarItems.map((item) => (
+        <aside className="w-64 border-r border-border bg-sidebar p-6 flex flex-col shrink-0 min-h-0">
+          <nav className="flex-1 space-y-2 min-h-0 overflow-y-auto" aria-label="Primary navigation">
+            {sidebarMainNav.map((item) => {
+              const active = activeTab === item.id;
+              const muted = item.emphasis === "secondary" && !active;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full text-left px-4 py-2 rounded-lg text-sm transition-colors ${
+                    active
+                      ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                      : muted
+                        ? "text-sidebar-foreground/75 hover:bg-sidebar-accent/40"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent/50"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+          <p className="mt-3 pt-3 border-t border-border/50 text-[10px] text-muted-foreground leading-snug px-1">
+            All main tabs read the same governed identity lifecycle:{" "}
+            <span className="text-foreground/90">Behavior</span> →{" "}
+            <span className="text-foreground/90">Proof History</span> →{" "}
+            <span className="text-foreground/90">Failure Intelligence</span> (only when proofs fail) →{" "}
+            <span className="text-foreground/90">Identity</span> →{" "}
+            <span className="text-foreground/90">Traceability</span> (full lineage, including failures) → anchoring on
+            Solana.
+          </p>
+          <p className="mt-2 text-[10px] text-muted-foreground/90 leading-snug px-1">
+            Same data, different jobs: what happened → what was proven → why it failed → reputation now → full lineage
+            memory.
+          </p>
+          <div className="mt-4 pt-4 border-t border-border/60 space-y-1 shrink-0">
             <button
-              key={item.id}
               type="button"
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => setActiveTab("settings")}
               className={`w-full text-left px-4 py-2 rounded-lg text-sm transition-colors ${
-                activeTab === item.id
+                activeTab === "settings"
                   ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
                   : "text-sidebar-foreground hover:bg-sidebar-accent/50"
               }`}
             >
-              {item.label}
+              Settings
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setActiveTab("user-logs")}
+              className={`w-full text-left pl-7 pr-3 py-1.5 rounded-md text-xs transition-colors ${
+                activeTab === "user-logs"
+                  ? "bg-sidebar-accent/80 text-sidebar-accent-foreground font-medium"
+                  : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
+              }`}
+            >
+              User logs
+            </button>
+          </div>
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col">
@@ -637,6 +794,15 @@ function ProductShell({
                   </details>
                 ) : null}
               </div>
+              {overviewQ.data?.identity_panel ? (
+                <IdentityOverviewCard
+                  panel={overviewQ.data.identity_panel}
+                  onOpenFailure={(failureId) => {
+                    setFailuresFocusId(failureId);
+                    setActiveTab("failures");
+                  }}
+                />
+              ) : null}
               <div className="flex flex-col sm:items-end gap-3 shrink-0">
                 <div className="text-right">
                   <div className="text-xs text-muted-foreground mb-0.5">Latest proof</div>
@@ -721,7 +887,23 @@ function ProductShell({
                 onOpenUserLogsTab={() => setActiveTab("user-logs")}
               />
             )}
-            {activeTab === "events" && <ProofsEvents subjectId={subjectId} />}
+            {activeTab === "identity" && (
+              <ProofsIdentity
+                sessionOk={Boolean(sessionQ.data)}
+                onOpenProofsForSubject={(id) => {
+                  handleSubjectIdChange(id);
+                  setActiveTab("proofs");
+                }}
+                onOpenFailuresForSubject={(id, failureId) => {
+                  handleSubjectIdChange(id);
+                  setFailuresFocusId(failureId);
+                  setActiveTab("failures");
+                }}
+              />
+            )}
+            {activeTab === "events" && (
+              <ProofsEvents subjectId={subjectId} shellResetEpoch={isDemo ? detailPaneNonce : 0} />
+            )}
             {activeTab === "traceability" && (
               <ProofsTraceability
                 subjectId={subjectId}
@@ -743,6 +925,7 @@ function ProductShell({
                 shellResetEpoch={isDemo ? detailPaneNonce : 0}
                 demoMode={isDemo}
                 demoRail={demoRail}
+                focusFailureId={failuresFocusId}
               />
             )}
             {activeTab === "angles" && (

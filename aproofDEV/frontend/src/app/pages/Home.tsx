@@ -30,7 +30,8 @@ export function Home() {
             Immutable Integrity for AI and Software Systems
           </h1>
           <p className="text-xl text-muted-foreground mb-12 max-w-3xl mx-auto">
-            Aproof provides cryptographic proof of system behavior, lineage, and integrity across AI models, agents, and services.
+            AProof x SNS Identity — cryptographic proof of system behavior, lineage, and integrity for agents, models,
+            and services, with deterministic behavioral reputation on Solana.
           </p>
 
           <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground py-12">

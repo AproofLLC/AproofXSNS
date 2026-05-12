@@ -19,6 +19,7 @@ export async function refetchSubjectScopedQueries(qc: QueryClient, subjectId: st
       if (head === "subjects") return true;
       if (head === "subject-user-log-summary") return true;
       if (head === "subject-user-logs") return true;
+      if (head === "subject-identity") return true;
       return false;
     },
   });

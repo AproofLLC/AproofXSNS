@@ -40,7 +40,7 @@ export function DemoControls({
       <div>
         <h2 className="text-sm font-medium text-foreground">Demo controls</h2>
         <p className="text-xs text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-          Each scenario ingests a real sandbox event. Outcomes above reflect engine proof status—not the label on the
+          Each scenario ingests a governed demo event. Outcomes above reflect engine proof status—not the label on the
           button.
         </p>
       </div>

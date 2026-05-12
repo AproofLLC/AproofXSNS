@@ -1,6 +1,6 @@
 /**
  * Local runtime environment helpers (port, etc.).
- * Precedence for listen port: PORT → APROOF_PORT → 3000.
+ * Precedence for listen port: PORT → APROOF_PORT → 3120 (stack default; avoids common :3000–:3110 API ports used by other repos).
  */
 
 export type ListenPortSource = "PORT" | "APROOF_PORT" | "default";
@@ -26,7 +26,7 @@ export function resolveListenPortFromEnv(env: NodeJS.ProcessEnv = process.env): 
   if (fromAproof !== undefined) {
     return { port: fromAproof, source: "APROOF_PORT" };
   }
-  return { port: 3000, source: "default" };
+  return { port: 3120, source: "default" };
 }
 
 /** Log suffix for startup lines, e.g. ` (from PORT)` or ` (default)`. */

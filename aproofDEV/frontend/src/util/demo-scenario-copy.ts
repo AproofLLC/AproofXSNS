@@ -14,5 +14,5 @@ export function demoFailurePanelIntro(rail: string): string {
 }
 
 export function demoTraceabilityIntro(): string {
-  return "Lineage is governed continuity: every version references the same logical artifact, so version progression stays provable under the same identity chain—proofs attach per step.";
+  return "Traceability includes every governed event in the identity lineage — clean proofs, failures, and version updates. Reputation continuity requires complete historical lineage; failures stay visible here by design (not only version tracking). Anchor blocks use the same proof envelope as Proof History.";
 }

@@ -57,6 +57,20 @@ export function ProofsOverview({
 
   return (
     <div className="max-w-3xl space-y-6">
+      <section className="rounded-lg border border-border/80 bg-muted/15 px-3 py-2.5 text-[11px] text-muted-foreground leading-relaxed space-y-2">
+        <p>
+          <span className="font-medium text-foreground">One lifecycle, distinct tabs.</span> Every tab is a different
+          lens on the same governed identity path: Behavior → Proof History → Failure Intelligence (only if a proof
+          fails) → Identity reputation → Traceability lineage → Solana anchor metadata.
+        </p>
+        <p className="text-[10px] leading-snug border-t border-border/50 pt-2">
+          <span className="font-medium text-foreground/90">For review:</span> Behavior = what happened (before
+          proofs). Proof History = what the engine concluded. Failure Intelligence = why it failed. Identity = how
+          reputation changed (current state). Traceability = complete identity history over time (clean, failed, and
+          version steps stay in lineage). Anchor blocks reuse the same proof read model across Proof History,
+          Traceability, and Identity.
+        </p>
+      </section>
       <OverviewHero
         h={h}
         snap={snap}
@@ -189,7 +203,7 @@ function OverviewHero({
             <p className="text-xs text-muted-foreground mt-2 max-w-[min(100%,28rem)] leading-relaxed border-l-2 border-primary/30 pl-3">
               {demoMode ? "Guided scenario: " : "Scenario: "}
               <strong className="text-foreground">{getSandboxScenarioLabel(sandboxStoryId)}</strong>.
-              {demoMode ? " Live sandbox data from your session." : " Seeded via the API."}
+              {demoMode ? " Live session data from your demo workspace." : " Seeded via the API."}
             </p>
           ) : null}
         </div>
@@ -203,13 +217,13 @@ function OverviewHero({
           label="Anchor"
           value={hasEvents && snap.anchor_status != null && snap.anchor_status !== "" ? truthScalar(snap.anchor_status) : "—"}
         />
-        <HeroStat label="Events" value={truthScalar(eventCount)} />
-        <HeroStat label="Proof Events" value={truthScalar(proofEventCount)} />
+        <HeroStat label="Behavior" value={truthScalar(eventCount)} />
+        <HeroStat label="Proof history" value={truthScalar(proofEventCount)} />
         <HeroStat label="Angle Results" value={truthScalar(angleResultCount)} />
         <HeroStat
-          label="Failures"
+          label="Failure intelligence"
           value={
-            !hasEvents ? "—" : failureCount === 0 ? "No failures detected" : truthScalar(failureCount)
+            !hasEvents ? "—" : failureCount === 0 ? "No failures recorded" : truthScalar(failureCount)
           }
         />
       </div>
@@ -276,8 +290,8 @@ function UserLogsOverviewCard({
           ) : null}
         </div>
       </div>
-      <Button type="button" variant="outline" size="sm" onClick={onOpenUserLogs}>
-        Open User Logs
+      <Button type="button" variant="outline" size="sm" className="text-xs font-normal" onClick={onOpenUserLogs}>
+        User logs
       </Button>
     </section>
   );

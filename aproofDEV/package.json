@@ -4,8 +4,12 @@
   "type": "module",
   "description": "Monorepo root: APROOF backend + frontend UI. Use npm run release:* for reviewer-ready source bundles.",
   "scripts": {
+    "dev": "npm run dev:api",
+    "dev:api": "npm run dev --prefix APROOF",
+    "dev:frontend": "npm run dev --prefix frontend",
     "dev:stack": "node scripts/dev-stack-profile.mjs devnet",
     "dev:stack:devnet": "node scripts/dev-stack-profile.mjs devnet",
+    "dev:stack:quick": "node scripts/dev-stack-profile.mjs devnet --skip-devnet-smoke",
     "dev:check": "node scripts/dev-stack-check.mjs",
     "dev:user-log-routes": "node scripts/user-log-routes-check.mjs",
     "stop:stack": "node scripts/stop-stack.mjs",

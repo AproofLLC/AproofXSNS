@@ -47,6 +47,8 @@ export function useSandboxReset() {
       qc.removeQueries({ queryKey: ["demo-state"] });
       qc.removeQueries({ queryKey: ["subject-user-log-summary"] });
       qc.removeQueries({ queryKey: ["subject-user-logs"] });
+      qc.removeQueries({ queryKey: ["subject-identity"] });
+      await qc.invalidateQueries({ queryKey: ["identity-overview"] });
       await qc.invalidateQueries({ queryKey: ["session"] });
       await qc.invalidateQueries({ queryKey: ["subjects"] });
       await qc.invalidateQueries({ queryKey: ["settings"] });

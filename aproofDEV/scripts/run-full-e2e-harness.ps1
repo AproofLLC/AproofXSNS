@@ -1,9 +1,10 @@
-# Full local harness: fresh PGlite, API :3000, live PS1 proofs, Vite dev-stack-check (proxy),
+# Full local harness: fresh PGlite, API :3120, live PS1 proofs, Vite dev-stack-check (proxy) on :5190,
 # then Vitest e2e + stress:inject.
 # Usage (repo root): npm run harness:full
 #   or: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-full-e2e-harness.ps1 [-SkipDevCheck] [-SkipLivePs1] [-SkipE2e]
 param(
-  [int]$ApiPort = 3000,
+  [int]$ApiPort = 3120,
+  [int]$UiPort = 5190,
   [string]$PgliteDataDir = "",
   [switch]$SkipLivePs1,
   [switch]$SkipE2e,
@@ -238,8 +239,9 @@ try {
 @echo off
 cd /d "$frontendRoot"
 set APROOF_PORT=$ApiPort
+set FRONTEND_PORT=$UiPort
 set VITE_API_PROXY_TARGET=http://127.0.0.1:$ApiPort
-"$nodeExe" "$viteBin" --host 127.0.0.1 --port 5173 --strictPort >> "$viteLog" 2>&1
+"$nodeExe" "$viteBin" --host 127.0.0.1 --port $UiPort --strictPort >> "$viteLog" 2>&1
 "@
     Set-Content -Path $viteRunnerCmd -Value $viteCmdBody -Encoding ASCII
     $viteProc = $null
@@ -247,7 +249,7 @@ set VITE_API_PROXY_TARGET=http://127.0.0.1:$ApiPort
       $viteProc = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "`"$viteRunnerCmd`"" -PassThru -WindowStyle Hidden
       if (-not $viteProc) { throw "Failed to start Vite" }
       try {
-        Wait-HttpOk -Url "http://127.0.0.1:5173/" -MaxSec 120
+        Wait-HttpOk -Url "http://127.0.0.1:$UiPort/" -MaxSec 120
       } catch {
         if (Test-Path $viteLog) {
           Write-Host "[harness] Vite log tail ($viteLog):" -ForegroundColor Yellow
@@ -258,6 +260,7 @@ set VITE_API_PROXY_TARGET=http://127.0.0.1:$ApiPort
       Start-Sleep -Seconds 2
       $env:APROOF_PORT = "$ApiPort"
       $env:PORT = "$ApiPort"
+      $env:FRONTEND_PORT = "$UiPort"
       Push-Location $repoRoot
       try {
         node scripts/dev-stack-check.mjs
@@ -275,7 +278,7 @@ set VITE_API_PROXY_TARGET=http://127.0.0.1:$ApiPort
       if ($viteProc) {
         Stop-Process -Id $viteProc.Id -Force -ErrorAction SilentlyContinue
       }
-      Get-NetTCPConnection -LocalPort 5173 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+      Get-NetTCPConnection -LocalPort $UiPort -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
         Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
       }
     }

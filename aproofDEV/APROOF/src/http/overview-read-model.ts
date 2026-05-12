@@ -19,6 +19,8 @@ import type { SubjectCoreBlock } from "./subject-contract.js";
 import { buildSubjectCoreBlock } from "./subject-assembler.js";
 import { enrichSubjectTimestamps } from "./subject-service.js";
 import { normalizeAnchorMetadata, type CanonicalAnchorMetadata } from "./anchor-metadata-normalizer.js";
+import { isIdentityTrackEnabled } from "../identity/subject-identity-model.js";
+import { buildOverviewIdentityPanel } from "../integrations/snsIdentity.js";
 
 export type SubjectOverview = {
   subject_header: SubjectCoreBlock;
@@ -77,6 +79,43 @@ export type SubjectOverview = {
     proof_built: boolean;
     anchorable: boolean;
   };
+  identity_panel: {
+    headline: string;
+    subhead_behavioral: string;
+    tagline_reputation: string;
+    tagline_demo: string | null;
+    sol_domain: string | null;
+    wallet_short: string;
+    identity_type_display: string;
+    trust_score: number;
+    status: string;
+    last_proof_status: string | null;
+    last_anchor_signature: string | null;
+    last_anchor_explorer_url: string | null;
+    lineage_id: string;
+    lineage_version_min: number | null;
+    lineage_version_max: number | null;
+    lineage_distinct_count: number;
+    recent_identity_events: Array<{
+      event_id: string;
+      occurred_at: string;
+      score_before: number;
+      score_after: number;
+      delta: number;
+      summary: string;
+      event_type: string;
+      event_version: number;
+      primary_failed_angle: string | null;
+    }>;
+    latest_integrity_delta: number;
+    identity_failure_intel: {
+      failure_id: string;
+      angle: string;
+      reason_code: string;
+      step: string;
+      created_at: string;
+    } | null;
+  } | null;
 };
 
 /** Thrown when overview aggregation hits an unexpected DB/shape error (mapped to HTTP 500 by the route). */
@@ -389,6 +428,27 @@ async function assembleSubjectOverview(
     ? (latestAnchor.status === "confirmed" ? "anchored" : latestAnchor.status === "failed" ? "anchor_failed" : "pending")
     : "not_anchored";
 
+  let identity_panel: SubjectOverview["identity_panel"] = null;
+  if (isIdentityTrackEnabled()) {
+    const identityIntel =
+      activeFailuresList.find((f) => {
+        const a = f.angle;
+        return a === "policy_integrity" || a === "deterministic_integrity" || a.includes("identity");
+      }) ?? activeFailuresList[0] ?? null;
+    identity_panel = await buildOverviewIdentityPanel(db, {
+      organizationId: params.subRow.organizationId,
+      environmentId: params.subRow.environmentId,
+      subjectId,
+      latest_proof_status: latestProof?.status ?? null,
+      last_anchor_explorer_url:
+        latestAnchor?.explorerUrl && String(latestAnchor.explorerUrl).length > 0
+          ? String(latestAnchor.explorerUrl)
+          : null,
+      lineage_distinct_count: lineageCount,
+      identity_failure_intel: identityIntel,
+    });
+  }
+
   return {
     subject_header: buildSubjectCoreBlock(params.subRow, ts, params.environmentName),
     metadata: {},
@@ -444,6 +504,7 @@ async function assembleSubjectOverview(
     recent_events: recentEvents,
     active_failures_list: activeFailuresList,
     pipeline_state: pipelineState,
+    identity_panel,
   };
 }
 

@@ -24,6 +24,9 @@ secrets/
 ../_fe_api_hooks_backup/
 *.sqlite
 *.db
+pglite-data/
+*keypair*.json
+solana-wallet*.json
 
 .DS_Store
 Thumbs.db

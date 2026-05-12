@@ -5,16 +5,20 @@ import { anchorBatchItems, anchorBatches, proofUnits, subjects } from "../db/sch
 import { mvpAnchorBatchHashes, proofDigest } from "../protocol/anchor-batch-hash.js";
 import {
   formatSandboxAnchorPayload,
-  SANDBOX_ANCHOR_BATCH_MAX_UNITS,
   SOLANA_CHAIN_FAMILY,
   SOLANA_SANDBOX_CLUSTER,
   SOLANA_SANDBOX_ROUTE,
 } from "./sandbox-anchor-constants.js";
 import {
+  APROOF_PARTIAL_TX_SIG,
+  APROOF_WALLET_PK,
+  buildSolanaExplorerUrl,
   resolveAnchorMode,
   resolveSolanaDevnetConfig,
   submitSolanaDevnetMemo,
 } from "./solana-devnet-anchor.js";
+import { isIdentityTrackEnabled } from "../identity/subject-identity-model.js";
+import { buildIdentityAnchorMemoFields } from "../integrations/snsIdentity.js";
 import {
   SIMULATED_COMMITMENT_SANDBOX_FINALIZED,
   simulatedSignatureFromBatchHash,
@@ -25,6 +29,8 @@ const ANCHOR_DEBUG = process.env.APROOF_ANCHOR_DEBUG === "1";
 /**
  * Forms batches from pending proof units using the canonical per-unit proof digest, persists
  * `anchor_batches` + `anchor_batch_items`, and advances unit `anchor_state` to `confirmed`.
+ * Batch boundary is one canonical event: every proof unit created for the same event shares
+ * exactly one persisted anchor row / tx signature across all read models.
  * Real DB-backed solana-sandbox route (contained, Solana-shaped). Does not create layer-1 tx ids;
  * a future `SolanaDevnetAnchorWriter` swaps in while keeping the same commit pipeline to `anchor_payload`.
  */
@@ -51,6 +57,7 @@ export async function runSandboxAnchorCoordinatorForSubject(
     const pending = await db
       .select({
         proofId: proofUnits.proofId,
+        eventId: proofUnits.eventId,
         angle: proofUnits.angle,
         status: proofUnits.status,
         deltaCode: proofUnits.deltaCode,
@@ -70,12 +77,8 @@ export async function runSandboxAnchorCoordinatorForSubject(
 
     if (pending.length === 0) break;
 
-    const take =
-      pending.length >= SANDBOX_ANCHOR_BATCH_MAX_UNITS
-        ? SANDBOX_ANCHOR_BATCH_MAX_UNITS
-        : pending.length;
-
-    const slice = pending.slice(0, take);
+    const eventId = pending[0]!.eventId;
+    const slice = pending.filter((u) => u.eventId === eventId);
     const orderedDigests = slice.map((u) =>
       proofDigest({
         proof_id: u.proofId,
@@ -100,6 +103,8 @@ export async function runSandboxAnchorCoordinatorForSubject(
     let confirmationStatus: string | null = null;
     let anchoredAt: Date | null = null;
     let errorMessage: string | null = null;
+    /** On-chain slot for devnet memo tx (stored in `simulated_slot` for read-model compatibility). */
+    let devnetChainSlot: string | null = null;
     const network = resolvedMode === "solana-devnet" ? "solana-devnet" : resolvedMode;
     const persistAnchorMode = resolvedMode;
     if (ANCHOR_DEBUG) {
@@ -116,16 +121,28 @@ export async function runSandboxAnchorCoordinatorForSubject(
     if (resolvedMode === "solana-devnet") {
       try {
         const config = resolveSolanaDevnetConfig();
+        let identityExtension: Record<string, unknown> | null = null;
+        if (isIdentityTrackEnabled()) {
+          identityExtension = await buildIdentityAnchorMemoFields(db, {
+            subjectId: params.subjectId,
+            organizationId: params.organizationId,
+            environmentId: params.environmentId,
+            rootHash,
+            treatProofIdsAsAnchored: new Set(proofIds.map((id) => String(id))),
+          });
+        }
         const submitted = await submitSolanaDevnetMemo({
           config,
           rootHash,
           proofCount: slice.length,
           createdAtIso: now.toISOString(),
+          identityExtension,
         });
         txSignature = submitted.tx_signature;
         explorerUrl = submitted.explorer_url;
         walletPublicKey = submitted.wallet_public_key;
         confirmationStatus = submitted.confirmation_status;
+        devnetChainSlot = submitted.chain_slot;
         anchoredAt = new Date(submitted.anchored_at);
         if (ANCHOR_DEBUG) {
           console.info(
@@ -145,6 +162,24 @@ export async function runSandboxAnchorCoordinatorForSubject(
         nextStatus = "failed";
         const msg = error instanceof Error ? error.message : String(error);
         errorMessage = msg;
+        const ext = error as Record<string, unknown>;
+        const partialTxRaw = ext[APROOF_PARTIAL_TX_SIG];
+        const partialTx =
+          typeof partialTxRaw === "string" && partialTxRaw.trim().length > 0 ? partialTxRaw.trim() : null;
+        const errWalletRaw = ext[APROOF_WALLET_PK];
+        const errWallet =
+          typeof errWalletRaw === "string" && errWalletRaw.trim().length > 0 ? errWalletRaw.trim() : null;
+        if (partialTx) {
+          txSignature = partialTx;
+          try {
+            const cfg = resolveSolanaDevnetConfig();
+            explorerUrl = buildSolanaExplorerUrl(partialTx, cfg.explorerBaseUrl, cfg.cluster);
+          } catch {
+            explorerUrl = null;
+          }
+          confirmationStatus = "confirmation_failed";
+        }
+        if (errWallet) walletPublicKey = errWallet;
         if (ANCHOR_DEBUG) {
           console.warn(
             "[anchor] devnet anchor failed",
@@ -154,6 +189,8 @@ export async function runSandboxAnchorCoordinatorForSubject(
               root_hash: rootHash,
               proof_count: slice.length,
               error_message: errorMessage,
+              partial_tx: partialTx,
+              wallet_public_key: errWallet,
             }),
           );
         }
@@ -181,8 +218,8 @@ export async function runSandboxAnchorCoordinatorForSubject(
         walletPublicKey,
         confirmationStatus,
         anchorPayload: payload,
-        simulatedSignature: simSig,
-        simulatedSlot: simSlot,
+        simulatedSignature: resolvedMode === "solana-devnet" ? null : simSig,
+        simulatedSlot: resolvedMode === "solana-devnet" ? devnetChainSlot : simSlot,
         simulatedCommitment: SIMULATED_COMMITMENT_SANDBOX_FINALIZED,
         externalAttested: resolvedMode === "solana-devnet" && nextStatus === "confirmed",
         status: nextStatus,

@@ -7,14 +7,20 @@ function resolveLocalApiProxyTarget(): string {
   const explicit = process.env.VITE_API_PROXY_TARGET?.trim();
   if (explicit) return explicit;
   /**
-   * Do not use `PORT` here — it is commonly set to *this* dev server's port (e.g. 5173) by tools
+   * Do not use `PORT` here — it is commonly set to *this* dev server's port (e.g. 5190) by tools
    * or shells, which would proxy API traffic to Vite and break `/health`. Backend port override
    * is `APROOF_PORT` (matches APROOF naming); use `VITE_API_PROXY_TARGET` for a full URL.
    */
-  const raw = process.env.APROOF_PORT ?? "3000";
+  const raw = process.env.APROOF_PORT ?? "3120";
   const n = Number(String(raw).trim());
-  const port = Number.isInteger(n) && n >= 1 && n <= 65535 ? n : 3000;
+  const port = Number.isInteger(n) && n >= 1 && n <= 65535 ? n : 3120;
   return `http://127.0.0.1:${port}`;
+}
+
+function resolveViteDevPort(): number {
+  const raw = process.env.FRONTEND_PORT ?? process.env.VITE_DEV_PORT ?? "5190";
+  const n = Number(String(raw).trim());
+  return Number.isInteger(n) && n >= 1 && n <= 65535 ? n : 5190;
 }
 
 const target = resolveLocalApiProxyTarget();
@@ -22,7 +28,7 @@ const target = resolveLocalApiProxyTarget();
 /**
  * Dev + preview: same proxy so API calls work with empty VITE_API_BASE_URL (relative URLs).
  * Prefixes must cover all browser-facing API paths (local dev always uses this proxy, not direct :3000).
- * /health, /auth, /sandbox, /subjects, /events, /proofs, /lineages, /failures, /settings (target: VITE_API_PROXY_TARGET or 127.0.0.1:APROOF_PORT, default 3000)
+ * /health, /auth, /sandbox, /subjects, /events, /proofs, /lineages, /failures, /settings (target: VITE_API_PROXY_TARGET or 127.0.0.1:APROOF_PORT, default 3120)
  */
 const apiProxy: Record<string, ProxyOptions> = {
   "/auth": { target, changeOrigin: true },
@@ -34,6 +40,7 @@ const apiProxy: Record<string, ProxyOptions> = {
   "/settings": { target, changeOrigin: true },
   "/health": { target, changeOrigin: true },
   "/sandbox": { target, changeOrigin: true },
+  "/identity": { target, changeOrigin: true },
 };
 
 function figmaAssetResolver() {
@@ -61,10 +68,10 @@ export default defineConfig({
     fs: {
       allow: [path.resolve(__dirname, "..")],
     },
-    /** IPv4 loopback so `http://127.0.0.1:5173` matches Windows harness + stack checks (localhost can be ::1-only). */
+    /** IPv4 loopback; default UI port 5190 (FRONTEND_PORT / VITE_DEV_PORT) to avoid clashing with 5173–5183 and other repos. */
     host: "127.0.0.1",
-    port: 5173,
-    /** Avoid silently moving to 5174+ so the HMR WebSocket URL always matches the page origin. */
+    port: resolveViteDevPort(),
+    /** Avoid silently moving ports so the HMR WebSocket URL always matches the page origin. */
     strictPort: true,
     proxy: apiProxy,
   },

@@ -174,7 +174,7 @@ pnpm install
 ```
 
 ### Port already in use
-Vite will automatically try the next available port (usually 5174, 5175, etc.)
+This repo uses `strictPort: true` on a fixed default (5190); override with `FRONTEND_PORT` if that port is busy.
 
 ### Styles not loading
 Clear browser cache and restart dev server

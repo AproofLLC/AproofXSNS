@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ProofDetailEnvelope } from "../../../api/types";
 import { useIntegrationStatus } from "../../../hooks/useIntegrationStatus";
 import { useLineage } from "../../../hooks/useLineage";
 import { useLineages } from "../../../hooks/useLineages";
 import { useProof } from "../../../hooks/useProof";
 import { QuerySectionError } from "../QuerySectionError";
+import { Badge } from "../ui/badge";
 import { LoadingState } from "../ui/loading-state";
 import {
   Table,
@@ -56,9 +58,9 @@ export function ProofsTraceability({
     return [...t].sort((a, b) => a.version - b.version);
   }, [d]);
 
-  if (listQ.isLoading) return <LoadingState message="Loading lineages…" />;
+  if (listQ.isLoading) return <LoadingState message="Loading traceability…" />;
   if (listQ.error) {
-    return <QuerySectionError error={listQ.error as Error} title="Lineages unavailable" />;
+    return <QuerySectionError error={listQ.error as Error} title="Traceability unavailable" />;
   }
   if (items.length === 0) {
     return (
@@ -78,11 +80,11 @@ export function ProofsTraceability({
       <div className="grid lg:grid-cols-2 gap-6 flex-1 min-h-0">
       <div className="space-y-4 overflow-hidden flex flex-col">
         <div>
-          <h2 className="text-sm font-medium">{demoMode ? "Traceability — version progression" : "Lineage — version story"}</h2>
+          <h2 className="text-sm font-medium">Traceability — complete lineage continuity</h2>
           <p className="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
             {demoMode
               ? demoTraceabilityIntro()
-              : "Each lineage is a sequence of event versions for one artifact; use the timeline to see how proofs attach across versions."}
+              : "Traceability includes every governed event in the identity lineage — including clean proofs, failures, and version updates. Reputation continuity requires complete historical lineage; this is identity memory, not only version tracking."}
           </p>
         </div>
         <div className="flex-1 overflow-y-auto rounded-xl border border-border bg-card">
@@ -137,10 +139,11 @@ export function ProofsTraceability({
             </div>
             <div className="text-xs font-medium text-foreground pt-2">Governed version progression</div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Same lineage id end-to-end: read top to bottom for version order; each step is a newer release of the same
-              artifact. When a <span className="font-mono text-[10px]">proof_id</span> is present, the anchor block below
-              it is loaded with the same <span className="font-mono text-[10px]">GET /proofs/:id</span> request as the Proofs
-              tab, so batch, tx, and explorer links stay aligned.
+              Same lineage id end-to-end: read top to bottom for order. Each step is labeled for outcome (clean proof,
+              failure, or version advance) so you do not have to infer continuity. When a{" "}
+              <span className="font-mono text-[10px]">proof_id</span> is present, the anchor block uses the same{" "}
+              <span className="font-mono text-[10px]">GET /proofs/:id</span> envelope as Proof History and Identity-facing
+              summaries, so metadata stays aligned.
             </p>
             {timeline.length === 0 ? (
               <div className="text-sm text-muted-foreground">No version steps in this lineage yet.</div>
@@ -149,6 +152,7 @@ export function ProofsTraceability({
                 {timeline.map((v, i) => (
                   <li key={v.event_id} className="relative pb-6 last:pb-0">
                     <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-primary/80 ring-4 ring-background" />
+                    <LineageStepSemanticsLabels proofId={v.proof_id} stepIndex={i} version={v.version} />
                     <div className="text-[11px] font-semibold text-foreground">Version {truthScalar(v.version)}</div>
                     <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
                       {formatLocalDateTime(v.timestamp)}
@@ -159,7 +163,7 @@ export function ProofsTraceability({
                         Proof {truthScalar(v.proof_id)}
                       </div>
                     ) : (
-                      <div className="text-[10px] text-muted-foreground mt-1">No proof linked</div>
+                      <div className="text-[10px] text-muted-foreground mt-1">No proof linked yet</div>
                     )}
                     {v.proof_id != null && v.proof_id !== "" ? (
                       <TraceabilityVersionProofAnchor proofId={v.proof_id} />
@@ -186,16 +190,132 @@ function safeRecord(obj: unknown): Record<string, unknown> {
   return {};
 }
 
-/** Uses the same React Query key as the Proofs tab — identical envelope and merge rules. */
+function proofStatusLane(status: string | null | undefined): "failure" | "clean" | "neutral" {
+  const raw = status?.trim() || "";
+  const s = raw.toLowerCase();
+  if (/fail|error|mixed|invalid|block|denied|violated/i.test(s)) return "failure";
+  if (/pass|clean|ok|success|valid|sufficient|complete|conform/i.test(s)) return "clean";
+  return "neutral";
+}
+
+function integrityHintFromEnvelope(detail: ProofDetailEnvelope | undefined): string {
+  const id = detail?.identity;
+  if (id && typeof id === "object" && !Array.isArray(id)) {
+    const r = id as Record<string, unknown>;
+    const score = r.integrity_score ?? r.integrityScore;
+    const delta = r.integrity_delta ?? r.integrityDelta;
+    if (score != null && String(score).trim() !== "") {
+      const d = delta != null && String(delta).trim() !== "" ? ` (${String(delta)})` : "";
+      return `Integrity impact: ${String(score)}${d}`;
+    }
+  }
+  return "Integrity impact: see Identity tab.";
+}
+
+/**
+ * Visible semantics for each lineage step: event type lane, proof outcome, integrity hint, and version advance.
+ * Uses the same proof query as the anchor block below (React Query dedupes by proof id).
+ */
+function LineageStepSemanticsLabels({
+  proofId,
+  stepIndex,
+  version,
+}: {
+  proofId: string | null | undefined;
+  stepIndex: number;
+  version: number;
+}) {
+  const pid = proofId != null && proofId !== "" ? proofId : undefined;
+  const q = useProof(pid);
+  const versionAdvanced = stepIndex > 0 || version > 1;
+
+  const outcomeBadge = (() => {
+    if (!pid) {
+      return (
+        <Badge variant="outline" className="text-[10px] font-normal border-border bg-muted/30">
+          Governed event
+        </Badge>
+      );
+    }
+    if (q.isLoading) {
+      return (
+        <Badge variant="outline" className="text-[10px] font-normal animate-pulse">
+          Loading proof…
+        </Badge>
+      );
+    }
+    if (q.isError) {
+      return (
+        <Badge variant="outline" className="text-[10px] font-normal border-destructive/40 text-destructive">
+          Proof unavailable
+        </Badge>
+      );
+    }
+    const status = q.data?.product_proof?.proof_status;
+    const lane = proofStatusLane(status);
+    if (lane === "failure") {
+      return (
+        <Badge variant="outline" className="text-[10px] font-normal border-destructive/40 bg-destructive/10 text-destructive">
+          Failure event
+        </Badge>
+      );
+    }
+    if (lane === "clean") {
+      return (
+        <Badge variant="outline" className="text-[10px] font-normal border-emerald-500/35 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100">
+          Clean proof
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="outline" className="text-[10px] font-normal border-border bg-muted/25">
+        Evaluated proof
+      </Badge>
+    );
+  })();
+
+  const versionBadge = versionAdvanced ? (
+    <Badge variant="outline" className="text-[10px] font-normal border-primary/30 bg-primary/5 text-foreground">
+      Version lineage advanced
+    </Badge>
+  ) : (
+    <Badge variant="outline" className="text-[10px] font-normal border-muted-foreground/25 text-muted-foreground">
+      Initial governed version
+    </Badge>
+  );
+
+  const integrityLine = pid && q.data ? integrityHintFromEnvelope(q.data) : null;
+  const eventType =
+    pid && q.data?.product_proof?.event_type != null && String(q.data.product_proof.event_type).trim() !== ""
+      ? String(q.data.product_proof.event_type).trim()
+      : null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mb-2">
+      {outcomeBadge}
+      {versionBadge}
+      {eventType ? (
+        <span className="text-[10px] text-muted-foreground w-full sm:w-auto">
+          Event type (from proof): <span className="font-mono text-[10px] text-foreground/85">{eventType}</span>
+        </span>
+      ) : null}
+      {integrityLine ? (
+        <span className="text-[10px] text-muted-foreground w-full sm:w-auto">{integrityLine}</span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Uses the same React Query key as Proof History — identical envelope and merge rules. */
 function TraceabilityVersionProofAnchor({ proofId }: { proofId: string }) {
   const q = useProof(proofId);
   if (q.isLoading) {
-    return <div className="text-[10px] text-muted-foreground mt-2">Loading anchor (same request as Proofs tab)…</div>;
+    return <div className="text-[10px] text-muted-foreground mt-2">Loading anchor (same request as Proof History)…</div>;
   }
   if (q.isError) {
     return (
       <div className="text-[10px] text-destructive mt-2">
-        Could not load proof envelope for this version. Open the Proofs tab and select this proof_id.
+        Could not load proof envelope for this version. Open Proof History and select this proof_id.
       </div>
     );
   }

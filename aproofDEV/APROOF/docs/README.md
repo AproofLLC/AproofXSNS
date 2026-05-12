@@ -10,7 +10,7 @@
 | [APROOF-BASELINE-TEMPLATES.md](./APROOF-BASELINE-TEMPLATES.md) | Onboarding, solutions | Universal template structure + practical templates |
 | [APROOF-DISCLOSURE-AND-VIEWS.md](./APROOF-DISCLOSURE-AND-VIEWS.md) | Security, integrations | `internal` / `external` / `minimal` / `adversarial_safe` |
 | [APROOF-API-OVERVIEW.md](./APROOF-API-OVERVIEW.md) | Integrators | HTTP API summary; full contract in [API-FREEZE.md](./API-FREEZE.md) |
-| [INTEGRATION.md](./INTEGRATION.md) | Local dev + deploy | API-only backend (3000), Vite UI (5173), `/app/proofs` dashboard path |
+| [INTEGRATION.md](./INTEGRATION.md) | Local dev + deploy | API-only backend (3120), Vite UI (5190), `/app/proofs` dashboard path |
 | [DEV-DB-RESET.md](./DEV-DB-RESET.md) | Local dev | **`58P01`** / missing `base/...` = bad PGlite files; default dev is PGlite; recovery: `dev:db:reset` → `dev:verify:routes` → `dev` |
 | [LOCAL-VERIFICATION-AND-STRESS.md](./LOCAL-VERIFICATION-AND-STRESS.md) | QA / ops | Boot order, `verify:package`, `verify:all`, `test:e2e`, `stress:inject`, `stress:api` |
 | [VERIFICATION-REPORT.md](./VERIFICATION-REPORT.md) | QA / ops | Snapshot of last recorded pass (update when re-verifying) |

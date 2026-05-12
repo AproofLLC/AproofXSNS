@@ -2,6 +2,15 @@ import "dotenv/config";
 import { resolveListenPortFromEnv, formatListenPortLogSuffix } from "./config/runtime-env.js";
 import { buildServer } from "./http/server.js";
 
+async function emitDevnetAnchorStartupLogs(): Promise<void> {
+  try {
+    const { logDevnetAnchorRuntimeStartup } = await import("./anchor/solana-devnet-anchor.js");
+    await logDevnetAnchorRuntimeStartup();
+  } catch (error) {
+    console.error("[AProof Devnet Anchor Runtime] startup log failed:", error);
+  }
+}
+
 const mode = process.env.APROOF_DB_MODE?.trim().toLowerCase();
 const { port, source: portSource } = resolveListenPortFromEnv();
 const host = process.env.HOST ?? "0.0.0.0";
@@ -17,6 +26,7 @@ if (mode === "pglite") {
     const app = buildServer(db);
     await app.listen({ port, host });
     app.log.info(`listening on ${host}:${port} (PGlite: ${absolutePath})`);
+    await emitDevnetAnchorStartupLogs();
 
     const shutdown = async () => {
       await app.close();
@@ -47,4 +57,5 @@ if (mode === "pglite") {
   const app = buildServer(db);
   await app.listen({ port, host });
   app.log.info(`listening on ${host}:${port}`);
+  await emitDevnetAnchorStartupLogs();
 }

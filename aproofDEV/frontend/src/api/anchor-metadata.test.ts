@@ -49,6 +49,18 @@ describe("normalizeAnchorMetadataFromApi", () => {
     expect(out.anchor_id).toBe("proof-attached");
   });
 
+  it("exposes devnet wallet and explorer when present even without tx", () => {
+    const out = normalizeAnchorMetadataFromApi({
+      anchor_mode: "solana-devnet",
+      anchor_batch_id: null,
+      tx_signature: null,
+      wallet_public_key: "W1",
+      explorer_url: "https://explorer.solana.com/tx/foo?cluster=devnet",
+    });
+    expect(out.wallet_public_key).toBe("W1");
+    expect(out.explorer_url).toBe("https://explorer.solana.com/tx/foo?cluster=devnet");
+  });
+
   it("uses pending for missing devnet anchor metadata", () => {
     const out = normalizeAnchorMetadataFromApi({
       anchor_mode: "solana-devnet",

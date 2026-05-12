@@ -13,8 +13,9 @@ import {
   checkFrontend,
   checkProxy,
   waitForHealthy,
-  APP_PROOFS_URL,
+  getAppProofsUrl,
   resolveBackendPort,
+  resolveFrontendPort,
 } from "./stack-health.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -63,8 +64,9 @@ function onFatal(message, hint) {
 
 async function main() {
   const apiPort = resolveBackendPort(process.env);
+  const uiPort = resolveFrontendPort(process.env);
   console.log(
-    `\n  Interactive stack — backend :${apiPort} + Vite :5173 (browser uses Vite proxy only; do not open the API port directly in the browser).\n`,
+    `\n  Interactive stack — backend :${apiPort} + Vite :${uiPort} (browser uses Vite proxy only; do not open the API port directly in the browser).\n`,
   );
 
   apiChild = spawnNpmDev(aproofDir, "api");
@@ -93,6 +95,8 @@ async function main() {
 
   uiChild = spawnNpmDev(frontendDir, "ui", {
     VITE_API_PROXY_TARGET: `http://127.0.0.1:${apiPort}`,
+    APROOF_PORT: String(apiPort),
+    FRONTEND_PORT: String(uiPort),
   });
   uiChild.on("exit", (code, signal) => {
     if (ready) {
@@ -110,7 +114,7 @@ async function main() {
   });
   if (!w2.ok || !w2.last?.ok) {
     console.log("  Frontend:  FAIL");
-    onFatal("Vite did not become reachable on :5173 within the timeout.", "Check frontend/vite logs above.");
+    onFatal(`Vite did not become reachable on :${uiPort} within the timeout.`, "Check frontend/vite logs above.");
   }
   console.log("  Frontend:  OK");
 
@@ -128,7 +132,7 @@ async function main() {
   console.log("  Proxy:     OK");
 
   ready = true;
-  console.log(`\n  App ready at: ${APP_PROOFS_URL}`);
+  console.log(`\n  App ready at: ${getAppProofsUrl(process.env)}`);
   console.log(`  API is at :${apiPort} for the proxy only — use the URLs above in the browser.`);
   console.log("  Stop: Ctrl+C here, or from another terminal: npm run stop:stack\n");
 

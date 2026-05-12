@@ -41,7 +41,7 @@ export function DemoScenarioOutcome({
         <p className="text-xs text-foreground/95 leading-relaxed">{lastActionLine}</p>
       ) : (
         <p className="text-xs text-muted-foreground leading-relaxed">
-          Run a demo scenario below to ingest a fresh event; this line updates with what the proof engine concluded.
+          Run a demo scenario below to ingest fresh behavior; this line updates with what the proof engine concluded.
         </p>
       )}
     </div>

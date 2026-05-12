@@ -24,6 +24,7 @@
     "seed:live": "tsx src/scripts/seed-live-test-subjects.ts",
     "solana:devnet:wallet:init": "tsx src/scripts/solana-devnet-wallet-init.ts",
     "solana:devnet:wallet:balance": "tsx src/scripts/solana-devnet-wallet-balance.ts",
+    "solana:devnet:faucet": "tsx src/scripts/solana-devnet-faucet.ts",
     "anchor:devnet:test": "tsx src/scripts/anchor-devnet-test.ts",
     "anchor:devnet:smoke": "tsx src/scripts/anchor-devnet-pipeline-test.ts",
     "anchor:devnet:pipeline-test": "tsx src/scripts/anchor-devnet-pipeline-test.ts",

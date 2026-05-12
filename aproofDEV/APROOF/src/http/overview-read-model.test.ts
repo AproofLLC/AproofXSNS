@@ -63,6 +63,9 @@ describe("overview-read-model", () => {
       expect(Array.isArray(out!.recent_events)).toBe(true);
       expect(Array.isArray(out!.active_failures_list)).toBe(true);
       expect(out!.status_strip.total_events).toBe(0);
+      expect(out!.identity_panel).not.toBeNull();
+      expect(out!.identity_panel?.headline).toBe("AProof x SNS Identity");
+      expect(out!.identity_panel?.trust_score).toBe(100);
     } finally {
       await client.close();
     }

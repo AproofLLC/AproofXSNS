@@ -5,7 +5,7 @@
  */
 /* eslint-disable no-console */
 
-import { checkBackend, checkFrontend, checkProxy, APP_PROOFS_URL } from "./stack-health.mjs";
+import { checkBackend, checkFrontend, checkProxy, getAppProofsUrl } from "./stack-health.mjs";
 
 async function main() {
   console.log(
@@ -31,11 +31,11 @@ async function main() {
     console.error("\n[dev:check] FAILED");
     if (!r1.ok) {
       console.error(
-        "  → Backend: start the API (cd APROOF && npm run dev; default :3000, or set PORT/APROOF_PORT), or npm run dev:stack from repo root.",
+        "  → Backend: start the API (cd APROOF && npm run dev; default :3120, or set PORT/APROOF_PORT), or npm run dev:stack from repo root.",
       );
     }
     if (!r2.ok) {
-      console.error("  → Frontend: start Vite on :5173 (cd frontend && npm run dev), or npm run dev:stack.");
+      console.error("  → Frontend: start Vite on :5190 (cd frontend && npm run dev), or npm run dev:stack. Override with FRONTEND_PORT.");
     }
     if (r1.ok && r2.ok && !r3.ok) {
       console.error(
@@ -49,7 +49,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`\n[dev:check] PASS — open ${APP_PROOFS_URL}`);
+  console.log(`\n[dev:check] PASS — open ${getAppProofsUrl(process.env)}`);
   process.exit(0);
 }
 

@@ -1,7 +1,7 @@
 # Kill any process listening on common local dev ports for this stack.
 # Run from the APROOF directory: npm run kill:ports
 $ErrorActionPreference = "SilentlyContinue"
-$ports = @(3000, 3001, 3101, 4173)
+$ports = @(3000, 3001, 3100, 3101, 3110, 3111, 3120, 3121, 4173, 5180, 5181, 5182, 5183, 5190, 5191, 5192, 5193)
 $stopped = New-Object System.Collections.Generic.List[string]
 
 foreach ($port in $ports) {

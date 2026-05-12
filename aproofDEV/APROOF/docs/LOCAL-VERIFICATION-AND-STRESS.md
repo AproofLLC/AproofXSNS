@@ -2,7 +2,7 @@
 
 Operational checklist for the **APROOF** backend (`APROOF/`). Commands and expectations only.
 
-**Frontend proof dashboard:** from `frontend/`, run `npm run dev` and open **`http://localhost:5173/app/proofs`**. The API on port 3000 does not serve the SPA ([INTEGRATION.md](./INTEGRATION.md)).
+**Frontend proof dashboard:** from `frontend/`, run `npm run dev` and open **`http://127.0.0.1:5190/app/proofs`**. The API (default **3120**) does not serve the SPA ([INTEGRATION.md](./INTEGRATION.md)).
 
 ## Commands reference
 

@@ -27,6 +27,10 @@ From the welcome screen, **Start Demo** signs you into a sandbox session and ope
 
 Use **`npm run verify`** (root) before sharing the repo; use **`npm run dev:stack`** when you want the full Vite + API stack for manual demo review.
 
+**If `npm run dev:stack` exits before the UI starts,** the Solana devnet preflight often failed (RPC 429, missing keypair, etc.). Use **`npm run dev:stack:quick`** instead — same stack, **skips** the devnet smoke so the API + Vite still come up (mock/sandbox anchoring unless you configure devnet separately).
+
+**Ports for this repo:** the intended dev URLs are **`http://127.0.0.1:5190/app/proofs`** (Vite) and **`http://127.0.0.1:3120/health`** (API). Defaults sit in the **5190** / **3120** band so other repos can keep **5173** / **5174** / **3000** / **3100** without clashing. If you still see an old port serving *this* code, run **`npm run stop:stack`** from `aproofDEV/`, then **`npm run dev:stack:quick`** (or **`dev:stack`**). Confirm with **`npm run dev:check`**.
+
 ### Devnet-only secure stack profile
 
 This repository now enforces a Devnet-only startup profile for demo stack runs:
@@ -43,6 +47,13 @@ This repository now enforces a Devnet-only startup profile for demo stack runs:
 Always run `npm run dev:check` after startup.
 
 Sandbox demo routes now enforce Devnet by default (`APROOF_REQUIRE_DEVNET_FOR_DEMO=1` unless explicitly overridden). If devnet mode/config is missing, `/sandbox/session` and `/sandbox/reset` return `DEMO_REQUIRES_DEVNET` instead of silently running mock anchors.
+
+## SNS Identity Track (demo extension)
+
+The same five-subject sandbox now includes an **identity layer**: each rail is also a **trust identity** with a demo **`.sol` name**, **wallet binding**, and a **deterministic trust score** computed from **real proof history**, with optional **identity fields merged into Solana devnet memo** payloads when anchoring is enabled. No scenarios, proof engine, or core UI tabs were replaced—only an **Identity** tab and a compact **overview card** were added.
+
+- Deep dive: **`APROOF/docs/SNS_IDENTITY_TRACK.md`**
+- Env knobs: **`APROOF_IDENTITY_TRACK_ENABLED`**, **`SNS_RESOLUTION_MODE`**, **`SOLANA_CLUSTER`** (see **`APROOF/.env.example`**)
 
 ## Run the backend
 
@@ -75,6 +86,7 @@ Useful commands:
 cd APROOF
 npm run solana:devnet:wallet:init
 npm run solana:devnet:wallet:balance
+npm run solana:devnet:faucet
 npm run anchor:devnet:test
 npm run anchor:devnet:smoke
 ```
@@ -110,7 +122,7 @@ npm install
 npm run dev
 ```
 
-Open **`http://127.0.0.1:5173/`** and use **`/app/proofs`**. **Local development always uses the Vite dev server and its proxy** — the browser should load **`http://127.0.0.1:5173`** only; **do not** test the app by opening the raw API URL in the browser (that bypasses the proxy and invites CORS confusion). With `VITE_API_BASE_URL` unset, API paths are root-relative (for example `/proofs`, `/subjects`, `/health`) and Vite forwards them to **`VITE_API_PROXY_TARGET`**, or **`http://127.0.0.1:<APROOF_PORT or 3000>`** (`frontend/vite.config.ts` does **not** use shell **`PORT`** for the proxy target). **`strictPort: true`** keeps the UI on **5173** so HMR matches the page origin. Set **`VITE_API_BASE_URL`** only for a non-default API origin (e.g. staging).
+Open **`http://127.0.0.1:5190/`** and use **`/app/proofs`**. **Local development always uses the Vite dev server and its proxy** — the browser should load **`http://127.0.0.1:5190`** only (override with **`FRONTEND_PORT`** / **`VITE_DEV_PORT`**); **do not** test the app by opening the raw API URL in the browser (that bypasses the proxy and invites CORS confusion). With `VITE_API_BASE_URL` unset, API paths are root-relative (for example `/proofs`, `/subjects`, `/health`) and Vite forwards them to **`VITE_API_PROXY_TARGET`**, or **`http://127.0.0.1:<APROOF_PORT or 3120>`** (`frontend/vite.config.ts` does **not** use shell **`PORT`** for the proxy target). **`strictPort: true`** keeps the UI on a fixed port so HMR matches the page origin. Set **`VITE_API_BASE_URL`** only for a non-default API origin (e.g. staging).
 
 ## Interactive testing (manual — official workflow)
 
@@ -119,10 +131,10 @@ Use this for **manual** sandbox/UI checks. **Automated verification** (`npm run 
 **From the repository root** (install root deps once: `npm install`):
 
 1. **`npm run stop:stack`** — free dev ports (optional clean slate).
-2. **`npm run dev:stack`** — starts the **backend** (default **`:3000`**, or **`PORT`/`APROOF_PORT`** if set), then the **Vite** dev server (`:5173`), then waits until **Backend**, **Frontend**, and **Proxy** (`/health` through Vite) are all healthy. Only then prints **App ready at** (see terminal output).
-3. Wait until you see **App ready at: `http://127.0.0.1:5173/app/proofs`** — do not treat the stack as ready before that line.
-4. **Optional:** **`npm run dev:check`** in another terminal — same checks as startup: backend `/health` on the **resolved API port**, Vite on **:5173**, then **`/health` plus route guardrails through the proxy** (`GET /auth/session`, user-log routes, `POST /sandbox/session` probe). If an old API process is still running **without** newly added routes, the **Proxy** step fails with a clear “stale backend / restart from current source” message (Fastify **404** “Route … not found” behind the proxy). **Fix:** **`npm run stop:stack`**, start again from current source, **`npm run dev:check`**. **`npm run dev:user-log-routes`** runs only the proxy route probes (expects Vite + API already up).
-5. Open **`http://127.0.0.1:5173/app/proofs`**.
+2. **`npm run dev:stack`** — starts the **backend** (default **`:3120`**, or **`PORT`/`APROOF_PORT`** if set), then the **Vite** dev server (default **`:5190`**, or **`FRONTEND_PORT`/`VITE_DEV_PORT`**), then waits until **Backend**, **Frontend**, and **Proxy** (`/health` through Vite) are all healthy. Only then prints **App ready at** (see terminal output).
+3. Wait until you see **App ready at: `http://127.0.0.1:5190/app/proofs`** (or your `FRONTEND_PORT`) — do not treat the stack as ready before that line.
+4. **Optional:** **`npm run dev:check`** in another terminal — same checks as startup: backend `/health` on the **resolved API port**, Vite on the **resolved UI port**, then **`/health` plus route guardrails through the proxy** (`GET /auth/session`, user-log routes, `POST /sandbox/session` probe). If an old API process is still running **without** newly added routes, the **Proxy** step fails with a clear “stale backend / restart from current source” message (Fastify **404** “Route … not found” behind the proxy). **Fix:** **`npm run stop:stack`**, start again from current source, **`npm run dev:check`**. **`npm run dev:user-log-routes`** runs only the proxy route probes (expects Vite + API already up).
+5. Open **`http://127.0.0.1:5190/app/proofs`**.
 6. Test sandbox or signed-in flow.
 7. **`npm run stop:stack`** when finished (or **Ctrl+C** in the `dev:stack` terminal).
 

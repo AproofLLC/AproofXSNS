@@ -81,7 +81,7 @@ export function FirstProofOnboarding({
         <div>
           <h2 className="text-lg font-medium">Create your first proof</h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Confirm context, create an API key, send one test event, then open the proof in the Proofs tab.
+            Confirm context, create an API key, send one test event, then open the proof in Proof History.
           </p>
         </div>
         {ingestOutcome === "success" ? (

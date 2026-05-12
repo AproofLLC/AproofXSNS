@@ -57,7 +57,7 @@ function EventIngestionExample({ subjectId }: { subjectId: string }) {
       ? `${apiBase}/events`
       : typeof window !== "undefined"
         ? `${window.location.origin}/events`
-        : "http://127.0.0.1:5173/events";
+        : "http://127.0.0.1:5190/events";
     const displayBase = apiBase || (typeof window !== "undefined" ? window.location.origin : "");
     const body = {
       organization_id: session.organization_id,
@@ -400,9 +400,11 @@ export function ProofsSettings({ subjectId }: { subjectId: string }) {
 
       <SettingsSection
         id="anchoring"
-        title="Anchoring (Solana sandbox route)"
-        description="The Solana Sandbox Route (`solana-sandbox`) is the active attestation path: local batches with
-        simulated Solana-shaped fields. This is not a public-chain write until a real on-chain attestation is enabled."
+        title="Solana anchoring"
+        description="Batches proof roots for attestation. With ANCHOR_MODE=solana-devnet (recommended for this repo),
+        commitments are written as Solana Devnet memo transactions — see Anchor metadata / Settings for
+        tx_signature, wallet, and Explorer links. The solana-sandbox route remains the stored chain label for batch rows;
+        devnet mode replaces simulated signatures with real transaction metadata."
       >
         <AnchoringPanel
           readout={intQ.data?.anchor_readout}
@@ -561,9 +563,9 @@ export function ProofsSettings({ subjectId }: { subjectId: string }) {
       <SettingsSection
         id="environment"
         title="Environment"
-        description="Session environment: `testnet` is the product’s local/sandbox-style mode; it does not select a
-        public chain — proof commitments still go through the solana-sandbox route (simulated) in Settings until a
-        real on-chain attestation is enabled. Name and mode persist; changing them updates the server and the session read model."
+        description="Session environment: `testnet` is the product’s local evaluation mode; it does not switch SNS
+        resolution (see SNS_RESOLUTION_MODE in .env). When ANCHOR_MODE=solana-devnet, proof batches still anchor to
+        Devnet regardless of this label. Name and mode persist on the server."
       >
         <div className="p-6 rounded-xl border border-border bg-card space-y-4">
           <div className="space-y-2">
@@ -578,8 +580,9 @@ export function ProofsSettings({ subjectId }: { subjectId: string }) {
           <div className="space-y-3">
             <Label className="text-sm">Mode</Label>
             <p className="text-xs text-muted-foreground -mt-1">
-              Product uses <span className="font-mono">testnet</span> for dev/sandbox-style runs; the solana-sandbox
-              route label and simulated attestation readout still come from stored batches (not user-selectable here).
+              Product uses <span className="font-mono">testnet</span> for guided demos; anchoring follows{" "}
+              <span className="font-mono">ANCHOR_MODE</span> on the API (Devnet memo transactions when set to{" "}
+              <span className="font-mono">solana-devnet</span>).
             </p>
             <div className="flex gap-2 flex-wrap">
               {(["testnet", "staging", "production"] as const).map((m) => (

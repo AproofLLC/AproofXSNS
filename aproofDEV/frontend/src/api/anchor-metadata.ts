@@ -58,8 +58,8 @@ export function normalizeAnchorMetadataFromApi(input: unknown): CanonicalAnchorM
             : batch
               ? (mode === "solana-devnet" ? "pending" : "mocked")
               : (mode === "solana-devnet" ? "pending" : "mocked");
-  const explorer = mode === "solana-devnet" && tx ? asString(i.explorer_url) : null;
-  const wallet = mode === "solana-devnet" && tx ? asString(i.wallet_public_key) : null;
+  const explorer = mode === "solana-devnet" ? asString(i.explorer_url) : null;
+  const wallet = mode === "solana-devnet" ? asString(i.wallet_public_key) : null;
   return {
     anchor_id: asString(i.anchor_id) ?? batch,
     batch_id: batch,

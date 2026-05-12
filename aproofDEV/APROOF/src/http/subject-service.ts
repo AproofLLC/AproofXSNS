@@ -20,6 +20,7 @@ import type { RailType } from "../protocol/angle-applicability.js";
 import { buildInitialBaselineDefinition } from "../baselines/angle-control.js";
 import type { SubjectCoreBlock } from "./subject-contract.js";
 import { buildSubjectCoreBlock } from "./subject-assembler.js";
+import { initialIdentityMetadataForCreate } from "../identity/subject-identity-model.js";
 
 export type SubjectSummary = SubjectCoreBlock;
 
@@ -75,6 +76,7 @@ export async function createSubject(
     environmentId: params.environmentId,
     railType: params.railType,
     externalKey: params.externalKey ?? null,
+    identityMetadata: initialIdentityMetadataForCreate(params.railType, subjectId) as object,
   });
 
   const now = new Date();

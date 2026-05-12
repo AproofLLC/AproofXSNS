@@ -28,12 +28,16 @@ import {
   simulatedSlotFromBatchHash,
 } from "../anchor/solana-simulated-attestation.js";
 import { normalizeAnchorMetadata, type CanonicalAnchorMetadata } from "./anchor-metadata-normalizer.js";
+import { resolveAnchorMode } from "../anchor/solana-devnet-anchor.js";
 
 /** Shipped with the persisted `anchor_batches.chain_name` default (Solana-oriented sandbox route; not a public L1 write). */
 const DEFAULT_ANCHOR_CHAIN_NAME = SOLANA_SANDBOX_ROUTE;
 
 const ANCHOR_MVP_SETTINGS_NOTE =
   "This environment uses the Solana Sandbox Route: a contained, Solana-shaped attestation path for local proof commitments. Batches and `aproof:v1:` payloads are persisted in this workspace; `ssim1_` / slot fields are simulated and deterministic, not a real Solana devnet submission. External attestation and blockchain finality are not enabled until a real on-chain writer is connected — there is no real transaction signature for this route in sandbox.";
+
+const ANCHOR_DEVNET_SETTINGS_NOTE =
+  "This workspace is configured for Solana Devnet anchoring (`ANCHOR_MODE=solana-devnet`): batch roots are committed with memo transactions. Treat `tx_signature` and the Explorer link as the primary on-chain reference. Local `ssim1_*` values are not Solana transactions and are omitted from this readout in devnet mode.";
 
 function mapUnitToLifecycleState(
   dbState: "pending" | "submitted" | "confirmed" | "failed",
@@ -274,6 +278,8 @@ export async function getIntegrationStatus(
     anchor_state_summary[lc] += 1;
   }
 
+  const serverAnchorMode = resolveAnchorMode();
+
   const [latestBatch] = await db
     .select({
       id: anchorBatches.id,
@@ -308,7 +314,13 @@ export async function getIntegrationStatus(
     .limit(1);
 
   const defRoute = (latestBatch?.chainName?.trim() || DEFAULT_ANCHOR_CHAIN_NAME) as typeof SOLANA_SANDBOX_ROUTE;
-  const defCluster = latestBatch?.cluster?.trim() || "sandbox-devnet";
+  const defCluster =
+    latestBatch?.cluster?.trim() ||
+    (serverAnchorMode === "solana-devnet"
+      ? (process.env.SOLANA_CLUSTER?.trim() || "devnet")
+      : "sandbox-devnet");
+  const useDevnetPolicyNote =
+    serverAnchorMode === "solana-devnet" || latestBatch?.anchorMode === "solana-devnet";
   const anchor_readout: AnchorMvpReadout = {
     default_chain_name: defRoute,
     network_family: "Solana",
@@ -319,19 +331,23 @@ export async function getIntegrationStatus(
     mvp_policy: {
       mode: "server_managed",
       batch_window_user_configurable: false,
-      description: ANCHOR_MVP_SETTINGS_NOTE,
+      description: useDevnetPolicyNote ? ANCHOR_DEVNET_SETTINGS_NOTE : ANCHOR_MVP_SETTINGS_NOTE,
     },
     latest_batch: latestBatch
       ? (() => {
           const s = buildSolanaSandboxAttestationForBatch(latestBatch);
-          const simSig =
-            s?.simulated_signature ??
-            latestBatch.simulatedSignature ??
-            simulatedSignatureFromBatchHash(latestBatch.batchHash);
-          const simSlot =
-            s?.simulated_slot ??
-            latestBatch.simulatedSlot ??
-            simulatedSlotFromBatchHash(latestBatch.batchHash);
+          const onDevnet = latestBatch.anchorMode === "solana-devnet";
+          /** Never surface `ssim1_*` simulated ids on devnet readouts — judges should use `tx_signature` only. */
+          const simSig = onDevnet
+            ? ""
+            : (s?.simulated_signature ??
+              latestBatch.simulatedSignature ??
+              simulatedSignatureFromBatchHash(latestBatch.batchHash));
+          const simSlot = onDevnet
+            ? (latestBatch.simulatedSlot?.trim() || "")
+            : (s?.simulated_slot ??
+              latestBatch.simulatedSlot ??
+              simulatedSlotFromBatchHash(latestBatch.batchHash));
           return {
             anchor_id: latestBatch.id,
             batch_id: latestBatch.id,

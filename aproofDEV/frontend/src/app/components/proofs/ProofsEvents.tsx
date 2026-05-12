@@ -14,10 +14,21 @@ import {
 } from "../ui/table";
 import { TruthRow, truthJson, truthScalar, formatLocalDateTime } from "./truth-display";
 
-export function ProofsEvents({ subjectId }: { subjectId: string }) {
+export function ProofsEvents({
+  subjectId,
+  shellResetEpoch = 0,
+}: {
+  subjectId: string;
+  /** Bumped after demo sandbox actions so list/detail selection resets with fresh events. */
+  shellResetEpoch?: number;
+}) {
   const listQ = useEvents(subjectId);
   const items = listQ.data?.items ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedId(null);
+  }, [subjectId, shellResetEpoch]);
 
   useEffect(() => {
     if (items.length === 0) {
@@ -33,15 +44,15 @@ export function ProofsEvents({ subjectId }: { subjectId: string }) {
   const detailQ = useEvent(selectedId ?? undefined);
   const d = detailQ.data;
 
-  if (listQ.isLoading) return <LoadingState message="Loading events…" />;
+  if (listQ.isLoading) return <LoadingState message="Loading behavior…" />;
   if (listQ.error) {
-    return <QuerySectionError error={listQ.error as Error} title="Events unavailable" />;
+    return <QuerySectionError error={listQ.error as Error} title="Behavior feed unavailable" />;
   }
   if (items.length === 0) {
     return (
       <div className="text-sm text-muted-foreground p-4 border border-border rounded-xl leading-relaxed">
-        No data yet. Events appear here after ingest. In production, connect your pipeline; in Demo mode, use Demo
-        controls to load a scenario.
+        No data yet. Behavioral activity appears here after ingest. In production, connect your pipeline; in Demo
+        mode, use Demo controls to load a scenario.
       </div>
     );
   }
@@ -50,10 +61,13 @@ export function ProofsEvents({ subjectId }: { subjectId: string }) {
     <div className="grid lg:grid-cols-2 gap-6 h-[calc(100vh-12rem)]">
       <div className="space-y-4 overflow-hidden flex flex-col">
         <div>
-          <h2 className="text-sm font-medium">Events — ingestion trail</h2>
-          <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-            What entered the system, how it was canonicalized, and how it links to proofs—raw interpretation lives here,
-            not in the Proofs tab.
+          <h2 className="text-sm font-medium">Behavior — activity trail</h2>
+          <p className="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">
+            Behavior shows what entered the system before proof evaluation. Every scenario begins here.
+          </p>
+          <p className="text-[11px] text-muted-foreground/90 mt-2 max-w-xl leading-relaxed">
+            This is the raw and canonicalized activity trail (not proof outcomes, failure reasoning, or reputation
+            logic). Proof History and Failure Intelligence read from what you see here after the pipeline runs.
           </p>
         </div>
         <div className="flex-1 overflow-y-auto rounded-xl border border-border bg-card">

@@ -1,7 +1,38 @@
 # Logs
 logs
+logs/
 *.log
 npm-debug.log*
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+.local/
+*.keypair.json
+*keypair*.json
+solana-wallet*.json
+anchor-devnet.json
+wallets/
+secrets/
+
+# DB / local state
+pglite-data/
+*.db
+*.sqlite
+*.sqlite-journal
+
+# Dependencies & build
+node_modules/
+dist/
+build/
+coverage/
+
+# Tooling
+.vite/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
 yarn-debug.log*
 yarn-error.log*
 lerna-debug.log*

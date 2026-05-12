@@ -5,7 +5,7 @@ export function Navigation() {
 
   const navItems = [
     { name: "Sales", path: "/sales" },
-    { name: "Proofs", path: "/app/proofs" },
+    { name: "Workspace", path: "/app/proofs" },
     { name: "Regulatory", path: "/regulatory" },
     { name: "Contact", path: "/contact" },
   ];
@@ -23,7 +23,7 @@ export function Navigation() {
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <Link to="/" className="flex items-center">
-            <span className="text-xl font-medium tracking-tight">Aproof</span>
+            <span className="text-xl font-medium tracking-tight">AProof x SNS Identity</span>
           </Link>
 
           <div className="flex gap-8">

@@ -23,12 +23,13 @@ describe("solana devnet anchor config", () => {
     expect(resolveAnchorMode({ ANCHOR_MODE: "disabled" })).toBe("disabled");
   });
 
-  it("requires keypair path for solana-devnet mode", () => {
+  it("requires keypair path for solana-devnet mode when auto-create is disabled", () => {
     expect(() =>
       resolveSolanaDevnetConfig({
         ANCHOR_MODE: "solana-devnet",
         SOLANA_RPC_URL: "https://api.devnet.solana.com",
         SOLANA_CLUSTER: "devnet",
+        SOLANA_AUTOCREATE_DEVNET_WALLET: "false",
       }),
     ).toThrow(/SOLANA_CONFIG_INVALID/);
   });
@@ -39,6 +40,7 @@ describe("solana devnet anchor config", () => {
         ANCHOR_MODE: "solana-devnet",
         SOLANA_RPC_URL: "https://api.devnet.solana.com",
         SOLANA_CLUSTER: "devnet",
+        SOLANA_AUTOCREATE_DEVNET_WALLET: "false",
         SOLANA_KEYPAIR_PATH: "Z:/missing/anchor-devnet.json",
       }),
     ).toThrow(/file does not exist/);
@@ -90,7 +92,8 @@ describe("solana devnet anchor config", () => {
     const kp = Keypair.generate();
     const getBalance = vi.fn().mockResolvedValueOnce(1000).mockResolvedValueOnce(2000000000);
     const requestAirdrop = vi.fn().mockResolvedValue("sig");
-    const confirmTransaction = vi.fn().mockResolvedValue(undefined);
+    const getLatestBlockhash = vi.fn().mockResolvedValue({ blockhash: "bh", lastValidBlockHeight: 99 });
+    const confirmTransaction = vi.fn().mockResolvedValue({ value: { err: null } });
     const config = {
       rpcUrl: "https://api.devnet.solana.com",
       cluster: "devnet",
@@ -102,12 +105,15 @@ describe("solana devnet anchor config", () => {
       minBalanceLamports: 10000000,
     };
     await ensureDevnetBalanceLamports(
-      { getBalance, requestAirdrop, confirmTransaction } as any,
+      { getBalance, getLatestBlockhash, requestAirdrop, confirmTransaction } as any,
       kp,
       config,
     );
     expect(requestAirdrop).toHaveBeenCalledOnce();
-    expect(confirmTransaction).toHaveBeenCalledWith("sig", "confirmed");
+    expect(confirmTransaction).toHaveBeenCalledWith(
+      { signature: "sig", blockhash: "bh", lastValidBlockHeight: 99 },
+      "confirmed",
+    );
   });
 
   it("autocreate true + missing keypair defaults to local devnet wallet path", () => {
@@ -123,6 +129,7 @@ describe("solana devnet anchor config", () => {
   it("auto-airdrop true fails clearly when airdrop cannot be confirmed", async () => {
     const kp = Keypair.generate();
     const getBalance = vi.fn().mockResolvedValue(1000);
+    const getLatestBlockhash = vi.fn().mockResolvedValue({ blockhash: "bh", lastValidBlockHeight: 1 });
     const requestAirdrop = vi.fn().mockRejectedValue(new Error("rpc down"));
     const confirmTransaction = vi.fn();
     const config = {
@@ -137,7 +144,7 @@ describe("solana devnet anchor config", () => {
     };
     await expect(
       ensureDevnetBalanceLamports(
-        { getBalance, requestAirdrop, confirmTransaction } as any,
+        { getBalance, getLatestBlockhash, requestAirdrop, confirmTransaction } as any,
         kp,
         config,
       ),
@@ -147,8 +154,9 @@ describe("solana devnet anchor config", () => {
   it("auto-airdrop true fails when balance still below minimum after airdrop", async () => {
     const kp = Keypair.generate();
     const getBalance = vi.fn().mockResolvedValueOnce(1000).mockResolvedValueOnce(5000);
+    const getLatestBlockhash = vi.fn().mockResolvedValue({ blockhash: "bh", lastValidBlockHeight: 1 });
     const requestAirdrop = vi.fn().mockResolvedValue("sig");
-    const confirmTransaction = vi.fn().mockResolvedValue(undefined);
+    const confirmTransaction = vi.fn().mockResolvedValue({ value: { err: null } });
     const config = {
       rpcUrl: "https://api.devnet.solana.com",
       cluster: "devnet",
@@ -161,7 +169,7 @@ describe("solana devnet anchor config", () => {
     };
     await expect(
       ensureDevnetBalanceLamports(
-        { getBalance, requestAirdrop, confirmTransaction } as any,
+        { getBalance, getLatestBlockhash, requestAirdrop, confirmTransaction } as any,
         kp,
         config,
       ),
@@ -199,6 +207,26 @@ describe("solana devnet anchor config", () => {
       proof_count: 3,
       subject_scope: "sandbox",
       created_at: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
+  it("merges identity extension without overriding protocol", () => {
+    expect(
+      buildCanonicalMemoPayload({
+        rootHash: "root",
+        proofCount: 1,
+        createdAtIso: "2026-01-01T00:00:00.000Z",
+        identityExtension: { track: "sns-identity", subject_id: "sub-1", protocol: "evil" },
+      }),
+    ).toEqual({
+      protocol: "aproof",
+      anchor_version: "solana-devnet-v1",
+      root_hash: "root",
+      proof_count: 1,
+      subject_scope: "sandbox",
+      created_at: "2026-01-01T00:00:00.000Z",
+      track: "sns-identity",
+      subject_id: "sub-1",
     });
   });
 
